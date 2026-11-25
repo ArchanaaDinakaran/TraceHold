@@ -1,0 +1,28 @@
+{
+  "as_of": "2026-10-20 15:04:07",
+  "rule": "proportional",
+  "victim_loss_total": 705000.0,
+  "holdable_now": 171776.1,
+  "expected_recoverable_after_delay": 140863.71,
+  "response_delay_min": 60,
+  "cashed_out": 9965.49,
+  "left_to_unknown_accounts": 523258.39,
+  "conservation_gap": 0.02,
+  "accounts_to_lien": 9,
+  "prospective_holds": 8,
+  "cut_accounts": [
+    "310152075821",
+    "310197989329",
+    "520264298163",
+    "520299713049",
+    "630369274366",
+    "740470699331"
+  ],
+  "next_requests": 6,
+  "holdable_by_rule": {
+    "fifo": 171303.13,
+    "proportional": 171776.1,
+    "libr": 171303.13,
+    "taint_first": 162274.85
+  }
+}

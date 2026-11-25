@@ -1,0 +1,34 @@
+Palar Bank - Statement of Account
+Account Number,630365022885
+Account Holder,SARAVANAN NAIR
+Account Open Date,14/10/2026
+Statement Period,14/10/2026 to 30/10/2026
+Opening Balance,0.00
+
+Transaction Date,Particulars,Amount,Dr/Cr,Balance
+2026-10-14 19:45:37,TRF/UPI/960359/revathi.nair8@okpay,"1,500.00",Cr,"1,500.00 Cr"
+2026-10-14 20:19:06,TRF/UPI/199930/gayathri.subra91@tamira,"1,450.00",Dr,50.00 Cr
+2026-10-15 10:43:21,TRF/UPI/597644/gayathri.reddy26@okpay,"2,000.00",Cr,"2,050.00 Cr"
+2026-10-15 11:17:12,TRF/UPI/283149/arun.nair319@vaigai,"1,950.00",Dr,100.00 Cr
+2026-10-15 19:31:00,TRF/UPI/413448/vignesh.thomas12@okpay,"2,000.00",Cr,"2,100.00 Cr"
+2026-10-15 20:43:00,TRF/UPI/491040/gayathri.subra91@tamira,"1,950.00",Dr,150.00 Cr
+2026-10-16 03:03:10,TRF/UPI/220120/rohit.thomas24@okpay,"2,000.00",Cr,"2,150.00 Cr"
+2026-10-16 03:35:00,TRF/UPI/575862/arun.nair319@vaigai,"1,950.00",Dr,200.00 Cr
+2026-10-20 11:22:46,TRF/UPI/210280/swathi.rajan617@vaigai,"28,625.88",Cr,"28,825.88 Cr"
+2026-10-20 11:52:30,TRF/UPI/147124/arun.nair319@vaigai,"27,809.03",Dr,"1,016.85 Cr"
+2026-10-20 12:39:53,TRF/UPI/814902/ganesh.nair658@palar,"28,204.71",Cr,"29,221.56 Cr"
+2026-10-20 13:14:31,TRF/UPI/174216/swathi.rajan617@vaigai,"47,753.82",Cr,"76,975.38 Cr"
+2026-10-20 13:18:10,TRF/UPI/400115/swathi.rajan617@vaigai,"7,252.67",Cr,"84,228.05 Cr"
+2026-10-20 13:25:22,TRF/UPI/085370/arun.nair319@vaigai,"80,787.02",Dr,"3,441.03 Cr"
+2026-10-20 13:29:40,TRF/UPI/529496/sowmya.rajan263@kaveri,"12,883.01",Cr,"16,324.04 Cr"
+2026-10-20 13:50:03,TRF/UPI/981397/gayathri.subra91@tamira,"12,521.43",Dr,"3,802.61 Cr"
+2026-10-21 11:04:07,TRF/UPI/750278/ganesh.nair658@palar,"48,982.32",Cr,"52,784.93 Cr"
+2026-10-21 11:05:31,TRF/UPI/540143/ganesh.nair658@palar,"26,087.59",Cr,"78,872.52 Cr"
+2026-10-21 11:29:05,TRF/UPI/872262/pooja.khan734@kaveri,"20,446.19",Cr,"99,318.71 Cr"
+2026-10-21 11:37:10,TRF/UPI/849085/sowmya.rajan263@kaveri,"47,990.27",Cr,"1,47,308.98 Cr"
+2026-10-21 11:40:11,TRF/UPI/720167/sowmya.rajan263@kaveri,"9,155.70",Cr,"1,56,464.68 Cr"
+2026-10-21 11:40:47,IMPS/740472618894/662875,"1,39,665.54",Dr,"16,799.14 Cr"
+2026-10-21 12:08:27,TRF/UPI/701564/arun.nair319@vaigai,"8,897.70",Dr,"7,901.44 Cr"
+2026-10-22 12:37:40,TRF/UPI/024889/sowmya.krishna742@vaigai,"47,741.39",Cr,"55,642.83 Cr"
+2026-10-22 12:39:06,TRF/UPI/768271/sowmya.krishna742@vaigai,"15,042.93",Cr,"70,685.76 Cr"
+2026-10-22 13:56:32,TRF/UPI/391720/arun.nair319@vaigai,"61,269.11",Dr,"9,416.65 Cr"

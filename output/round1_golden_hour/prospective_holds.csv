@@ -1,0 +1,9 @@
+account,bank,holder,layer,victim_money_received,still_held,shortfall,risk,note
+630380786101,PALR,RAMESH RAJAN,1,370949.16,9493.01,361456.15,HIGH,SOP: prospective hold on first-layer mule account for the shortfall.
+520284463454,VAIG,GANESH NATARAJAN,1,216051.3,3122.05,212929.25,HIGH,SOP: prospective hold on first-layer mule account for the shortfall.
+520294509386,VAIG,NANDHINI KRISHNAN,1,117999.54,1820.44,116179.1,HIGH,SOP: prospective hold on first-layer mule account for the shortfall.
+630369274366,PALR,GANESH NAIR,2,158387.91,5083.99,153303.92,HIGH,Consider prospective hold; SOP intends it mainly for first-layer accounts. Confirm with IO.
+740470699331,TAMR,LAKSHMI RAJAN,2,155391.46,6759.75,148631.71,HIGH,Consider prospective hold; SOP intends it mainly for first-layer accounts. Confirm with IO.
+520264298163,VAIG,SWATHI RAJAN,2,95300.1,3498.2,91801.9,HIGH,Consider prospective hold; SOP intends it mainly for first-layer accounts. Confirm with IO.
+310197989329,KAVR,SOWMYA RAJAN,2,89678.77,3206.15,86472.62,HIGH,Consider prospective hold; SOP intends it mainly for first-layer accounts. Confirm with IO.
+310152075821,KAVR,POOJA KHAN,2,54960.94,1947.22,53013.72,HIGH,Consider prospective hold; SOP intends it mainly for first-layer accounts. Confirm with IO.

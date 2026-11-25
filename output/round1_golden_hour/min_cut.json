@@ -1,0 +1,56 @@
+{
+  "accounts": [
+    "310152075821",
+    "310197989329",
+    "520264298163",
+    "520299713049",
+    "630369274366",
+    "740470699331"
+  ],
+  "cost": 6,
+  "detail": [
+    {
+      "account": "310152075821",
+      "known": true,
+      "holds_money_now": true,
+      "risk": "HIGH",
+      "cost": 1
+    },
+    {
+      "account": "310197989329",
+      "known": true,
+      "holds_money_now": true,
+      "risk": "HIGH",
+      "cost": 1
+    },
+    {
+      "account": "520264298163",
+      "known": true,
+      "holds_money_now": true,
+      "risk": "HIGH",
+      "cost": 1
+    },
+    {
+      "account": "520299713049",
+      "known": true,
+      "holds_money_now": true,
+      "risk": "HIGH",
+      "cost": 1
+    },
+    {
+      "account": "630369274366",
+      "known": true,
+      "holds_money_now": true,
+      "risk": "HIGH",
+      "cost": 1
+    },
+    {
+      "account": "740470699331",
+      "known": true,
+      "holds_money_now": true,
+      "risk": "HIGH",
+      "cost": 1
+    }
+  ],
+  "note": "Prospective holds on these accounts block every route seen so far from current holdings to cash-out or to accounts outside our data."
+}
