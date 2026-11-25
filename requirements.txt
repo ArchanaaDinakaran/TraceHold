@@ -1,0 +1,12 @@
+pandas>=2.1
+numpy>=1.26
+networkx>=3.2
+scikit-learn>=1.4
+matplotlib>=3.8
+reportlab>=4.0
+openpyxl>=3.1
+pdfplumber>=0.11
+streamlit==1.67.0
+pyvis==0.3.2
+altair>=5.3
+pytest>=8

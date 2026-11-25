@@ -1,0 +1,8 @@
+-r requirements.txt
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pyjwt>=2.8
+python-multipart>=0.0.9
+httpx>=0.27
+# For PostgreSQL in production, also: psycopg[binary]>=3.2
