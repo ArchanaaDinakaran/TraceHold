@@ -35,6 +35,7 @@ services:
       TRACEHOLD_DEMO_MODE: "0"
       TRACEHOLD_CORS_ORIGINS: ${TRACEHOLD_CORS_ORIGINS:-}
       TRACEHOLD_MAX_UPLOAD_MB: ${TRACEHOLD_MAX_UPLOAD_MB:-50}
+      TRACEHOLD_REQUIRE_2FA: ${TRACEHOLD_REQUIRE_2FA:-supervisor,admin}
     volumes:
       - evidence:/data            # original statement files and reports: back this volume up
 

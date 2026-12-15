@@ -37,6 +37,9 @@ class Settings:
         self.max_unzipped_mb = int(os.environ.get("TRACEHOLD_MAX_UNZIPPED_MB", "300"))
         self.login_max_failures = int(os.environ.get("TRACEHOLD_LOGIN_MAX_FAILURES", "5"))
         self.login_lock_minutes = int(os.environ.get("TRACEHOLD_LOGIN_LOCK_MINUTES", "15"))
+        # Roles that must sign in with a second factor (authenticator app). Recommended in production:
+        # supervisor,admin (accounts that see a whole station or manage users). Empty = optional for all.
+        self.require_2fa_roles = {r.strip() for r in os.environ.get("TRACEHOLD_REQUIRE_2FA", "").split(",") if r.strip()}
         self.cors_origins = [o for o in os.environ.get("TRACEHOLD_CORS_ORIGINS",
                                                        "http://localhost:5173,http://127.0.0.1:5173").split(",") if o]
         self.demo_data_dir = ROOT / "data"

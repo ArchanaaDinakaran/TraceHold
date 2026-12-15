@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 
 from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine,
                         event)
@@ -34,6 +35,11 @@ class User(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     # Bumped on password change / deactivation: every token issued before is then rejected.
     token_version: Mapped[int] = mapped_column(Integer, default=0)
+    # Two-factor sign-in (RFC 6238 TOTP). pending = enrolment started but not yet confirmed with a code;
+    # last_step = time step of the last accepted code, so a code cannot be replayed.
+    totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    totp_pending: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    totp_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
@@ -171,10 +177,26 @@ def engine():
         else:
             _engine = create_engine(s.database_url, pool_pre_ping=True)
         _Session = sessionmaker(bind=_engine, expire_on_commit=False)
-        # NOTE: create_all only creates missing tables. Before production data exists, add Alembic
-        # migrations so schema changes do not require a fresh database.
-        Base.metadata.create_all(_engine)
+        migrate(_engine)
     return _engine
+
+
+def migrate(eng) -> None:
+    """Bring the schema up to date with Alembic (backend/migrations). A database created before
+    migrations existed is recognised and stamped at the first revision, then upgraded."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import inspect
+
+    root = Path(__file__).resolve().parents[1]
+    cfg = Config(str(root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(root / "backend" / "migrations"))
+    with eng.begin() as conn:
+        cfg.attributes["connection"] = conn
+        tables = set(inspect(conn).get_table_names())
+        if "alembic_version" not in tables and "users" in tables:
+            command.stamp(cfg, "0001")
+        command.upgrade(cfg, "head")
 
 
 def SessionLocal():
