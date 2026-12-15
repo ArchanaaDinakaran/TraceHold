@@ -211,7 +211,8 @@ for c in clips:
     cmd += ["-i", c.name]
 cmd += ["-i", str(OUT / "narration.wav"), "-/filter_complex", "graph.txt", "-map", "[v]", "-map", f"{len(clips)}:a",
         "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", str(FPS),
-        "-pix_fmt", "yuv420p", "-profile:v", "high",      # 4:2:0 High profile: plays in every Windows/phone player "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+        "-pix_fmt", "yuv420p", "-profile:v", "high",      # 4:2:0 High profile: plays in every Windows/phone player
+        "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
         "-af", "loudnorm=I=-16:TP=-1.5", "-shortest", "-movflags", "+faststart", str(OUT / "TraceHold_demo.mp4")]
 run(cmd)
 print(f"done: {total / 60:.1f} min, {len(cues)} cues, {len(focus)} zoom targets -> {OUT}")

@@ -476,20 +476,26 @@ def main():
         scene("audit", do_audit)
 
         pg.goto(API + "/docs", wait_until="networkidle")
-        time.sleep(2)
+        pg.wait_for_selector(".info .title", timeout=30000)   # Swagger renders after network idle
+        time.sleep(1.5)
 
         def do_api():
-            s = spot(pg.locator("h2.title").first, "Same engine, as a <b>REST API</b> (FastAPI, OpenAPI docs)", pad=10)
-            hold(s, until_line=1)
-            pg.evaluate("() => document.querySelector('[id^=operations-tag-cases]')?.scrollIntoView({block:'start'})")
-            time.sleep(1.0)
-            s = spot(pg.locator("[id^=operations-tag-cases]").first.locator(".."),
-                     "Cases &middot; uploads with size limits &middot; zip-bomb checks &middot; link review", pad=6,
+            s = spot(pg.locator(".info").first, "Same engine, as a <b>REST API</b> (FastAPI, OpenAPI docs)", pad=10,
                      zoom=False)
+            hold(s, until_line=1)
+            pg.evaluate("() => document.querySelector('[id^=operations-tag-cases]')"
+                        ".scrollIntoView({behavior: 'smooth', block: 'start'})")
+            time.sleep(1.4)
+            tag = pg.locator("[id^=operations-tag-cases]")
+            ops = tag.locator("xpath=..").locator(".opblock")
+            head, last = tag.bounding_box(), ops.nth(min(5, ops.count() - 1)).bounding_box()
+            box = {"x": head["x"], "y": head["y"], "width": head["width"] * 0.62,
+                   "height": last["y"] + last["height"] - head["y"]}
+            s = spot(box, "Cases &middot; uploads with size limits &middot; zip-bomb checks &middot; link review", pad=6)
             hold(s, until_line=2)
-            pg.evaluate("() => window.scrollTo({top: 0})")
-            time.sleep(0.6)
-            s = spot(pg.locator("h2.title").first, "<b>62</b> automated tests + dependency vulnerability scan on every push",
+            pg.evaluate("() => window.scrollTo({top: 0, behavior: 'smooth'})")
+            time.sleep(1.0)
+            s = spot(pg.locator(".info").first, "<b>62</b> automated tests + dependency vulnerability scan on every push",
                      pad=10, zoom=False)
             hold(s, extra=rest())
         scene("api", do_api)
