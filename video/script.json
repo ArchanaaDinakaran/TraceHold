@@ -1,0 +1,78 @@
+[
+ {"id": "title", "lines": [
+  "This is TraceHold: a tool that follows stolen money through mule accounts, and tells police where to place holds first.",
+  "In Indian cyber fraud, a victim's money is split across layers of rented bank accounts within minutes, and then withdrawn as cash or converted to crypto.",
+  "Every hour of delay means less money can be recovered.",
+  "TraceHold turns the bank statements police already collect into a trail, a ranked hold plan, and the next requests to send."]},
+
+ {"id": "login", "lines": [
+  "TraceHold runs on a police server, fully offline. No case data ever leaves the station.",
+  "The engine is written in Python. A FastAPI backend serves it over a REST API, and this Streamlit screen is the investigator's front end.",
+  "Sign-in is role based: officers work their own cases, supervisors oversee their whole station, and administrators manage users but cannot read evidence.",
+  "Passwords are hashed with PBKDF2 at six hundred thousand rounds, repeated failures lock the account, and every token is revoked on a password change."]},
+
+ {"id": "cases", "lines": [
+  "Here is the case we will work: a replica of the Candolim banker-panel network, reported in August twenty twenty-six.",
+  "It is rebuilt from public reporting as synthetic data: forty complaints, and one hundred bank statements from the first round of requests.",
+  "Because the replica comes with a full answer key, we can measure exactly how much TraceHold gets right."]},
+
+ {"id": "evidence", "lines": [
+  "The first tab is the evidence. Statements arrive as CSV, Excel and PDF, each bank in its own layout.",
+  "The reader does not hard-code banks. It recognises columns by meaning: date, narration, reference, debit, credit and balance.",
+  "From each narration it extracts the UPI ID, the RRN or UTR reference, the IFSC code, and masked account numbers.",
+  "Every statement is reconciled row by row: opening balance, plus credits, minus debits, must equal the printed balance on every line.",
+  "Each file is fingerprinted with SHA-256, and those hashes go into the Section 63 certificate under the Bharatiya Sakshya Adhiniyam."]},
+
+ {"id": "kpis", "lines": [
+  "Across banks, the engine pairs each debit with the matching credit in another statement.",
+  "A shared RRN or UTR is a certain match. Without one, it matches on amount and time, with a window per payment mode, and flags the link for an officer to confirm.",
+  "The strip at the top is the situation at the golden hour, thirty minutes after the first complaint.",
+  "Money is conserved: every rupee that left the victims is either held, cashed out, or moved beyond our data. The check shows the gap is under one rupee."]},
+
+ {"id": "trail", "lines": [
+  "This is the money trail: only the victims' money, traced hop by hop.",
+  "When stolen money mixes with a mule's own balance, the law allows several ways to decide whose money is whose.",
+  "TraceHold computes four: first in first out, proportional, the lowest intermediate balance rule, and taint first.",
+  "Blue nodes are victims, red and orange are suspected mules, and hollow nodes are accounts we do not have statements for yet."]},
+
+ {"id": "mule", "lines": [
+  "The mule risk tab scores every account with plain rules, and shows the reason for each point.",
+  "Signals include a new account, money passed straight through, a short dwell time, fan-out to many accounts, payments just under fifty thousand rupees, and cash-out.",
+  "Genuine businesses with many long-standing customers are protected, unless their large credits leave within the hour. That is how bought, aged current accounts are caught.",
+  "Every threshold is in one settings file, with a written reason, and none of it is buried in code."]},
+
+ {"id": "hold", "lines": [
+  "The hold plan ranks liens by expected recovery.",
+  "Each amount is the traced disputed sum only, never the whole balance, and the range across the four rules shows where a hold is contestable.",
+  "The chance the money is still there by the time the bank acts is modelled from each account's own dwell time.",
+  "Below, a minimum cut, computed with the Edmonds-Karp max-flow algorithm, finds the fewest accounts whose holds block every route to cash-out."]},
+
+ {"id": "delay", "lines": [
+  "The delay cost tab answers the question every officer is asked: what did waiting cost?",
+  "For each complaint, it replays the case at every ten-minute step and shows how much was still recoverable.",
+  "The bold line is all forty victims together. The curve falls steeply in the first hours, which is the case for acting inside the golden hour."]},
+
+ {"id": "next", "lines": [
+  "Where the trail leaves our data, TraceHold lists the exact accounts to request next, with the amount of victim money that went to each.",
+  "It drafts the Section 94 notices under the BNSS for the officer to review and sign.",
+  "Now the banks reply. We add the thirty-six statements of the second round."]},
+
+ {"id": "round2", "lines": [
+  "The trail extends automatically. Nothing is re-entered by hand.",
+  "In the full scored run, all seventy-one fraud payments are found, and every statement reconciles.",
+  "Against the answer key, every account flagged high risk is a real mule, and it catches eighty-seven point five percent of them.",
+  "Seventy-three legitimate decoy accounts were added as a test, and not one was flagged high risk."]},
+
+ {"id": "audit", "lines": [
+  "Every action is written to an audit log, where each entry carries the hash of the one before it.",
+  "Editing any past entry breaks the chain, and the head of the chain is signed with a server key, so the log can be shown in court."]},
+
+ {"id": "api", "lines": [
+  "Behind the screen is the same engine as a REST API, documented here.",
+  "It covers cases, uploads with size limits and zip-bomb checks, link review, saved statement formats, reports with a reproducible manifest, and the settings with their reasons.",
+  "Over fifty automated tests run on every push, along with a scan for known vulnerabilities in the dependencies."]},
+
+ {"id": "close", "lines": [
+  "What remains before real use: testing on real anonymised bank exports, OCR for scanned statements, and a pilot with a cyber crime cell.",
+  "TraceHold: follow the money, hold it in time, and show the court how."]}
+]

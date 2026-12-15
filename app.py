@@ -663,7 +663,28 @@ with tabs[4]:
         x="hours_after_first_fraud:Q", y="recoverable_pct:Q", color=alt.Color("case_id:N", scale=color, legend=None),
         tooltip=[alt.Tooltip("case_id:N", title="Complaint registered"),
                  alt.Tooltip("hours_after_first_fraud:Q", title="Hours after fraud")])
-    st.altair_chart((lines + rule_line + pts + labels + cmarks).properties(height=420), width="stretch")
+    if len(cases) <= 8:
+        chart = lines + rule_line + pts + labels + cmarks
+    else:
+        # Many complaints: individual lines become a faint background and one loss-weighted line shows the
+        # whole case: if every complaint were acted on h hours after its own first payment, what share is saved.
+        wide = cv.pivot_table(index="hours_after_first_fraud", columns="case_id", values="recoverable_rs").sort_index().ffill()
+        loss = cv.groupby("case_id").loss.first()
+        agg = pd.DataFrame({"hours_after_first_fraud": wide.index,
+                            "recoverable_pct": (100 * wide.sum(axis=1) / loss[wide.columns].sum()).round(1).values})
+        faint = base.mark_line(strokeWidth=1, opacity=0.25, interpolate="step-after").encode(
+            color=alt.Color("case_id:N", scale=color, legend=None))
+        total = alt.Chart(agg).mark_line(strokeWidth=4, color="#0b0b0b", interpolate="step-after").encode(
+            x="hours_after_first_fraud:Q", y="recoverable_pct:Q",
+            tooltip=[alt.Tooltip("hours_after_first_fraud:Q", title="Hours"),
+                     alt.Tooltip("recoverable_pct:Q", title="% of all victims' loss recoverable")])
+        end = agg.tail(1).assign(label=lambda d: "All complaints  " + d.recoverable_pct.round(0).astype(int).astype(str) + "%")
+        tl = alt.Chart(end).mark_text(align="left", dx=6, fontSize=13, fontWeight="bold").encode(
+            x="hours_after_first_fraud:Q", y="recoverable_pct:Q", text="label:N")
+        chart = faint + total + tl + cmarks
+        st.caption(f"{len(cases)} complaints: thin lines are single complaints, the bold line is all victims' "
+                   "money together, as if each complaint were acted on that many hours after its first payment.")
+    st.altair_chart(chart.properties(height=420), width="stretch")
     st.caption("◆ = complaint registered. Recoverable = not yet cashed out and not yet moved beyond the analysed "
                "statements. Hover for exact values.")
     summ = []
