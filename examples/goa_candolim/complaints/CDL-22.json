@@ -1,0 +1,14 @@
+{
+  "case_id": "CDL-22",
+  "ack_no": "33102201543547",
+  "victim_account": "630301543547",
+  "fraud_type": "whatsapp_dp",
+  "complaint_ts": "2026-10-25T12:42:01",
+  "fraud_transactions": [
+    {
+      "ref": "857518661459",
+      "amount": 90500.0,
+      "ts": "2026-10-25T08:12:59"
+    }
+  ]
+}

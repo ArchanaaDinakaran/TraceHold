@@ -12,13 +12,12 @@ import networkx as nx
 import pandas as pd
 from networkx.algorithms.flow import edmonds_karp
 
+from . import settings
 from .trace import RULES, bands, trace, trace_all_rules
 
-COST_HIGH_RISK = 1
-COST_MEDIUM_RISK = 2
-COST_UNKNOWN_EXTERNAL = 2
-COST_LOW_RISK = 5
-COST_GUARDED = 1000          # merchants / nodal: effectively never cut
+
+def _P() -> dict:
+    return settings.get()["plan"]
 
 
 @dataclass
@@ -47,14 +46,20 @@ def _layers(edges, victims) -> dict:
 
 
 def _p_still_there(dwell_min, delay_min) -> float:
+    """Chance the money is still in the account after `delay_min`, treating the account's median
+    dwell time as the half-life. Unknown dwell falls back to a configured default."""
     if dwell_min is None or (isinstance(dwell_min, float) and math.isnan(dwell_min)) or dwell_min <= 0:
-        return 0.5
+        return _P()["default_p_still_there"]
     return math.exp(-math.log(2) * delay_min / dwell_min)
 
 
 def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: datetime | None = None,
-              rule: str = "proportional", response_delay_min: float = 60, frontier_is_sink: bool = True,
-              curve_hours: float = 72, curve_step_min: float = 10) -> Plan:
+              rule: str = "proportional", response_delay_min: float | None = None, frontier_is_sink: bool = True,
+              curve_hours: float | None = None, curve_step_min: float | None = None) -> Plan:
+    P = _P()
+    response_delay_min = P["response_delay_min"] if response_delay_min is None else response_delay_min
+    curve_hours = P["curve_hours"] if curve_hours is None else curve_hours
+    curve_step_min = P["curve_step_min"] if curve_step_min is None else curve_step_min
     victims = set(victims)
     R = trace_all_rules(events, stmts, seeds, until=as_of, victims=victims)
     sel = R[rule]
@@ -68,7 +73,7 @@ def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: date
         if a in victims:
             continue
         hold = round(sum(comp.values()), 2)
-        if hold < 1:
+        if hold < P["min_lien"]:
             continue
         d = D.loc[a] if a in D.index else None
         guard = bool(d.business_guard) if d is not None else False
@@ -80,7 +85,7 @@ def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: date
                       "a suspect. If it was paid for goods, consider tracing to the goods instead (cf. Malabar Gold, Delhi HC).")
         else:
             action = f"Lien of ₹{hold:,.2f} (traced disputed amount)."
-        if bmin < 1:
+        if bmin < P["min_lien"]:
             action += " Contested: ₹0 remains under the taint-first rule; seek Magistrate's order (s.107 BNSS)."
         rows.append({
             "account": a, "bank": stmts[a].bank if a in stmts else None,
@@ -96,7 +101,7 @@ def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: date
     if len(liens):
         # Uncontested holds on suspected mules first; protected businesses and holds that drop to
         # ₹0 under some rule go last (amount-only, via Magistrate), whatever their size.
-        liens["_tier"] = liens.business_guard.astype(int) * 2 + (liens.band_min < 1).astype(int)
+        liens["_tier"] = liens.business_guard.astype(int) * 2 + (liens.band_min < P["min_lien"]).astype(int)
         liens = liens.sort_values(["_tier", "expected_recoverable"], ascending=[True, False]) \
             .drop(columns="_tier").reset_index(drop=True)
         liens.insert(0, "priority", range(1, len(liens) + 1))
@@ -113,7 +118,7 @@ def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: date
         short = round(got - held, 2)
         # The traced money decides; the mule score only annotates. A low score is not proof of
         # innocence, and a high score is not proof of guilt.
-        if short < 1000 or d.business_guard:
+        if short < P["min_prospective_shortfall"] or d.business_guard:
             continue
         layer = layers.get(a)
         note = ("SOP: prospective hold on first-layer mule account for the shortfall."
@@ -135,7 +140,7 @@ def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: date
     fr = {r: R[r].to_frontier for r in RULES}
     for node, comp in sel.to_frontier.items():
         amt = sum(comp.values())
-        if amt < 500:
+        if amt < P["min_frontier_amount"]:
             continue
         info = res.node_info.get(node, {})
         senders = sorted({e[1] for e in sel.edges if e[2] == node})
@@ -200,25 +205,52 @@ def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: date
 
 
 def _min_cut(events, sel, D, stmts, victims, liens, frontier_is_sink, as_of) -> dict:
-    """Cheapest set of accounts whose holds block every observed route from where victim money
-    sits now to cash-out (and, optionally, to accounts outside our data).
+    """Cheapest set of accounts whose holds block every route victim money can still take from
+    where it sits now to cash-out (and, optionally, to accounts outside our data).
+
+    The graph is time-respecting: a hop A->B at time t is only a route if victim money had already
+    reached A by t, and nothing after `as_of` is used (in a replay those hops have not happened yet).
+    Arrival times start from the trail the tracer found and then follow later hops out of suspected
+    accounts, so routes the money *could* have taken are included, but never a route that closed
+    before the money got there.
 
     Node splitting: account n -> (n,'in') -> (n,'out') with capacity = cost of holding n.
     Original edges get infinite capacity, so only accounts can be cut. Capacity is a holding
     COST, not a money amount: using money as capacity would find the cut with the least money
     in it, which is the opposite of what we want.
     """
+    P = _P()
+    cost_by_risk = {"HIGH": P["cost_high_risk"], "MEDIUM": P["cost_medium_risk"]}
     risky = set(D.index[D.risk.isin(["HIGH", "MEDIUM"])])
-    taint_edges = {(e[1], e[2]) for e in sel.edges}
-    route = set()
-    for e in events.itertuples():
-        if e.kind == "IN":
-            continue
-        if e.src in risky or (e.src, e.dst) in taint_edges:
-            route.add((e.src, e.dst))
     holders = set(liens.account[~liens.business_guard]) if len(liens) else set()
     if not holders:
         return {"accounts": [], "cost": 0, "note": "No victim money currently held outside guarded accounts."}
+
+    # earliest time victim money reached each account (from the traced trail)
+    arrival: dict = {}
+    taint_hops = set()
+    for ts, src, dst, _case, _amt in sel.edges:
+        taint_hops.add((src, dst))
+        if dst not in arrival or ts < arrival[dst]:
+            arrival[dst] = ts
+    for h in holders:
+        arrival.setdefault(h, None)                  # holds victim money now; arrival time unknown -> always open
+
+    route = set()
+    for e in events.sort_values("ts").itertuples():
+        if e.kind == "IN" or e.src in victims:
+            continue
+        if as_of is not None and e.ts > as_of:
+            break
+        if e.src not in arrival:
+            continue
+        t_in = arrival[e.src]
+        if t_in is not None and e.ts < t_in:
+            continue                                  # this hop happened before victim money got here
+        if e.src in risky or (e.src, e.dst) in taint_hops:
+            route.add((e.src, e.dst))
+            if e.dst not in arrival or (arrival[e.dst] is not None and e.ts < arrival[e.dst]):
+                arrival[e.dst] = e.ts
 
     def cost(n):
         if n in victims:
@@ -228,9 +260,9 @@ def _min_cut(events, sel, D, stmts, victims, liens, frontier_is_sink, as_of) -> 
         if n in D.index:
             d = D.loc[n]
             if d.business_guard:
-                return COST_GUARDED
-            return {"HIGH": COST_HIGH_RISK, "MEDIUM": COST_MEDIUM_RISK}.get(d.risk, COST_LOW_RISK)
-        return COST_UNKNOWN_EXTERNAL
+                return P["cost_guarded"]
+            return cost_by_risk.get(d.risk, P["cost_low_risk"])
+        return P["cost_unknown_external"]
 
     G = nx.DiGraph()
     nodes = {x for e in route for x in e} | holders

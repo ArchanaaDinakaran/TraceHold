@@ -1,0 +1,19 @@
+{
+  "case_id": "CDL-03",
+  "ack_no": "33100361417714",
+  "victim_account": "630361417714",
+  "fraud_type": "digital_arrest",
+  "complaint_ts": "2026-10-22T05:29:58",
+  "fraud_transactions": [
+    {
+      "ref": "637506476225",
+      "amount": 236501.91,
+      "ts": "2026-10-21T20:16:07"
+    },
+    {
+      "ref": "995748385839",
+      "amount": 131598.09,
+      "ts": "2026-10-21T20:50:29"
+    }
+  ]
+}

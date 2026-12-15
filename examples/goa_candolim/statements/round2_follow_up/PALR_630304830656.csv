@@ -1,0 +1,44 @@
+Palar Bank - Statement of Account
+Account Number,630304830656
+Account Holder,KAVYA KRISHNAN
+Account Open Date,11/10/2026
+Statement Period,11/10/2026 to 30/10/2026
+Opening Balance,0.00
+
+Transaction Date,Particulars,Amount,Dr/Cr,Balance
+2026-10-11 10:15:07,TRF/UPI/776311/vikram.menon573@kaveri,"1,076.34",Cr,"1,076.34 Cr"
+2026-10-11 10:25:06,TRF/UPI/042043/meena.menon997@tamira,"1,026.34",Dr,50.00 Cr
+2026-10-11 12:33:56,TRF/UPI/520654/manoj.subramanian10@okpay,"1,500.00",Cr,"1,550.00 Cr"
+2026-10-11 12:51:13,TRF/UPI/170986/fathima.pillai144@vaigai,"1,450.00",Dr,100.00 Cr
+2026-10-13 18:54:29,TRF/UPI/112588/anitha.das4@okpay,"1,000.00",Cr,"1,100.00 Cr"
+2026-10-13 19:06:59,TRF/UPI/584723/meena.menon997@tamira,950.00,Dr,150.00 Cr
+2026-10-13 22:33:26,TRF/UPI/602279/suresh.murthy2@okpay,"2,000.00",Cr,"2,150.00 Cr"
+2026-10-13 22:41:11,TRF/UPI/221657/fathima.pillai144@vaigai,"1,950.00",Dr,200.00 Cr
+2026-10-17 05:37:07,TRF/UPI/987582/anitha.das786@palar,"11,329.81",Cr,"11,529.81 Cr"
+2026-10-17 05:50:53,TRF/UPI/632524/fathima.pillai144@vaigai,"11,180.63",Dr,349.18 Cr
+2026-10-21 10:28:36,TRF/UPI/754061/anitha.das786@palar,"4,741.65",Cr,"5,090.83 Cr"
+2026-10-21 10:34:24,TRF/UPI/281899/meena.menon997@tamira,"4,613.74",Dr,477.09 Cr
+2026-10-22 00:40:05,TRF/UPI/699416/anitha.das786@palar,"4,705.84",Cr,"5,182.93 Cr"
+2026-10-22 00:47:56,TRF/UPI/897143/meena.menon997@tamira,"4,609.39",Dr,573.54 Cr
+2026-10-22 08:25:34,TRF/UPI/731268/joseph.subrama265@palar,"38,947.57",Cr,"39,521.11 Cr"
+2026-10-22 08:44:37,TRF/UPI/587198/fathima.pillai144@vaigai,"38,435.77",Dr,"1,085.34 Cr"
+2026-10-22 09:53:00,TRF/UPI/980724/dinesh.pandian429@vaigai,"6,729.88",Cr,"7,815.22 Cr"
+2026-10-22 10:00:31,TRF/UPI/900749/fathima.pillai144@vaigai,"6,561.04",Dr,"1,254.18 Cr"
+2026-10-23 05:10:52,TRF/UPI/277498/rohit.shankar390@vaigai,720.72,Cr,"1,974.90 Cr"
+2026-10-23 05:14:23,TRF/UPI/976140/anitha.das786@palar,"1,323.23",Cr,"3,298.13 Cr"
+2026-10-23 05:14:25,TRF/UPI/136813/joseph.subrama265@palar,"1,301.56",Cr,"4,599.69 Cr"
+2026-10-23 05:19:24,TRF/UPI/502964/priya.iyer606@kaveri,"3,248.54",Dr,"1,351.15 Cr"
+2026-10-23 18:27:59,TRF/UPI/091027/dinesh.nair697@tamira,"44,776.24",Cr,"46,127.39 Cr"
+2026-10-23 18:31:02,TRF/UPI/324689/dinesh.pandian429@vaigai,"52,122.44",Cr,"98,249.83 Cr"
+2026-10-23 18:39:13,TRF/UPI/847180/fathima.pillai144@vaigai,"94,941.56",Dr,"3,308.27 Cr"
+2026-10-23 19:25:59,TRF/UPI/683686/priya.kumar661@tamira,"62,969.27",Cr,"66,277.54 Cr"
+2026-10-23 19:41:56,TRF/UPI/267632/fathima.pillai144@vaigai,"61,530.85",Dr,"4,746.69 Cr"
+2026-10-25 15:59:29,TRF/UPI/684439/rohit.shankar390@vaigai,"3,932.59",Cr,"8,679.28 Cr"
+2026-10-25 15:59:47,TRF/UPI/119673/janani.krishna997@kaveri,"3,928.87",Cr,"12,608.15 Cr"
+2026-10-25 16:24:30,TRF/UPI/081794/meena.menon997@tamira,"7,669.76",Dr,"4,938.39 Cr"
+2026-10-26 11:35:07,TRF/UPI/220268/fathima.nair186@tamira,"12,627.03",Cr,"17,565.42 Cr"
+2026-10-26 11:43:49,TRF/UPI/921548/priya.iyer606@kaveri,"12,256.53",Dr,"5,308.89 Cr"
+2026-10-27 12:17:22,TRF/UPI/999462/dinesh.nair697@tamira,"11,784.28",Cr,"17,093.17 Cr"
+2026-10-27 12:36:02,TRF/UPI/377316/priya.iyer606@kaveri,"11,439.35",Dr,"5,653.82 Cr"
+2026-10-27 13:07:52,TRF/UPI/470658/murugan.raman957@tamira,"20,483.51",Cr,"26,137.33 Cr"
+2026-10-27 13:12:30,TRF/UPI/981683/nandhini.subra83@vaigai,"19,887.62",Dr,"6,249.71 Cr"

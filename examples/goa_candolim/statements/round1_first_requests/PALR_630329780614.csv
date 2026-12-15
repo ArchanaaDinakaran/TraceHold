@@ -1,0 +1,48 @@
+Palar Bank - Statement of Account
+Account Number,630329780614
+Account Holder,MURUGAN MENON
+Account Open Date,12/10/2026
+Statement Period,12/10/2026 to 30/10/2026
+Opening Balance,0.00
+
+Transaction Date,Particulars,Amount,Dr/Cr,Balance
+2026-10-13 21:21:14,TRF/UPI/246382/joseph.nair3@okpay,"2,000.00",Cr,"2,000.00 Cr"
+2026-10-14 00:41:05,TRF/UPI/471892/saravanan.thom411@tamira,"1,144.95",Dr,855.05 Cr
+2026-10-14 00:42:33,TRF/UPI/819071/revathi.pandia366@vaigai,805.05,Dr,50.00 Cr
+2026-10-19 18:14:25,TRF/UPI/507868/revathi.pandia336@tamira,"9,144.10",Cr,"9,194.10 Cr"
+2026-10-20 04:03:07,TRF/UPI/117947/saravanan.nair403@palar,"5,596.45",Dr,"3,597.65 Cr"
+2026-10-20 04:06:35,TRF/UPI/548982/murugan.thomas894@kaveri,"3,280.47",Dr,317.18 Cr
+2026-10-20 19:46:36,TRF/UPI/877466/ganesh.kumar9@vaigai,"13,441.45",Cr,"13,758.63 Cr"
+2026-10-20 20:19:49,TRF/UPI/461122/ganesh.kumar9@vaigai,"4,445.85",Cr,"18,204.48 Cr"
+2026-10-21 00:18:44,TRF/UPI/847782/manoj.thomas334@kaveri,"7,472.29",Dr,"10,732.19 Cr"
+2026-10-21 00:19:36,TRF/UPI/807867/revathi.sundar813@vaigai,"10,189.62",Dr,542.57 Cr
+2026-10-21 20:18:49,TRF/UPI/215703/ganesh.kumar9@vaigai,"23,506.39",Cr,"24,048.96 Cr"
+2026-10-22 07:21:34,TRF/UPI/415102/keerthi.nair454@vaigai,"27,397.41",Cr,"51,446.37 Cr"
+2026-10-22 08:54:45,CASH WITHDRAWAL ATM ATM-TRY-5697,"10,000.00",Dr,"41,446.37 Cr"
+2026-10-22 08:55:05,TRF/UPI/273176/keerthi.nair454@vaigai,"23,082.84",Cr,"64,529.21 Cr"
+2026-10-22 08:55:16,TRF/UPI/582096/murugan.thomas894@kaveri,"24,372.48",Dr,"40,156.73 Cr"
+2026-10-22 08:56:07,TRF/UPI/673572/saravanan.thom411@tamira,"15,770.48",Dr,"24,386.25 Cr"
+2026-10-23 03:50:27,TRF/UPI/781904/naveen.pillai925@palar,"22,664.53",Dr,"1,721.72 Cr"
+2026-10-24 16:13:06,TRF/UPI/768174/ganesh.kumar9@vaigai,"14,999.02",Cr,"16,720.74 Cr"
+2026-10-24 23:55:01,TRF/UPI/009095/imran.nataraja111@tamira,"14,680.44",Dr,"2,040.30 Cr"
+2026-10-25 00:17:10,TRF/UPI/313912/gayathri.babu841@kaveri,"46,607.45",Cr,"48,647.75 Cr"
+2026-10-25 00:17:29,TRF/UPI/332980/gayathri.babu841@kaveri,"9,360.32",Cr,"58,008.07 Cr"
+2026-10-25 00:57:54,TRF/UPI/471651/sneha.raman134@palar,"46,698.42",Cr,"1,04,706.49 Cr"
+2026-10-25 00:57:58,TRF/UPI/058366/sneha.raman134@palar,"10,297.36",Cr,"1,15,003.85 Cr"
+2026-10-25 04:07:39,TRF/UPI/681733/gayathri.babu841@kaveri,"27,779.10",Cr,"1,42,782.95 Cr"
+2026-10-25 05:06:38,CASH WITHDRAWAL ATM ATM-TNV-9890,"15,000.00",Dr,"1,27,782.95 Cr"
+2026-10-25 05:07:27,CASH WITHDRAWAL ATM ATM-TNV-9890,"10,000.00",Dr,"1,17,782.95 Cr"
+2026-10-25 05:10:36,TRF/UPI/680899/revathi.pandia366@vaigai,"47,802.98",Dr,"69,979.97 Cr"
+2026-10-25 05:12:46,TRF/UPI/517545/revathi.pandia366@vaigai,"45,414.32",Dr,"24,565.65 Cr"
+2026-10-25 05:14:26,TRF/UPI/202049/revathi.pandia366@vaigai,"20,125.87",Dr,"4,439.78 Cr"
+2026-10-25 17:16:29,TRF/UPI/593927/keerthi.nair454@vaigai,"11,939.25",Cr,"16,379.03 Cr"
+2026-10-26 02:10:23,TRF/UPI/299557/saravanan.thom411@tamira,"3,319.89",Dr,"13,059.14 Cr"
+2026-10-26 02:11:15,TRF/UPI/044656/imran.nataraja111@tamira,"8,440.63",Dr,"4,618.51 Cr"
+2026-10-26 10:03:06,TRF/UPI/903203/ganesh.kumar9@vaigai,"12,033.01",Cr,"16,651.52 Cr"
+2026-10-26 10:33:11,TRF/UPI/664097/gayathri.babu841@kaveri,"6,077.02",Cr,"22,728.54 Cr"
+2026-10-26 23:43:32,TRF/UPI/514795/deepa.pandian745@kaveri,"6,396.28",Dr,"16,332.26 Cr"
+2026-10-26 23:46:06,TRF/UPI/944290/imran.nataraja111@tamira,"11,392.63",Dr,"4,939.63 Cr"
+2026-10-27 10:12:52,TRF/UPI/835443/ganesh.kumar9@vaigai,"12,784.62",Cr,"17,724.25 Cr"
+2026-10-27 11:36:50,TRF/UPI/248227/sneha.raman134@palar,"8,417.75",Cr,"26,142.00 Cr"
+2026-10-27 17:57:58,TRF/UPI/563395/manoj.thomas334@kaveri,"9,351.82",Dr,"16,790.18 Cr"
+2026-10-27 17:58:43,TRF/UPI/284205/saravanan.thom411@tamira,"11,472.45",Dr,"5,317.73 Cr"

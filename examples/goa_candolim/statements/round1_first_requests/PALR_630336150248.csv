@@ -1,0 +1,27 @@
+Palar Bank - Statement of Account
+Account Number,630336150248
+Account Holder,NANDHINI PANDIAN
+Account Open Date,07/10/2026
+Statement Period,07/10/2026 to 30/10/2026
+Opening Balance,0.00
+
+Transaction Date,Particulars,Amount,Dr/Cr,Balance
+2026-10-08 07:10:08,TRF/UPI/987238/nandhini.krishnan12@okpay,"2,000.00",Cr,"2,000.00 Cr"
+2026-10-08 07:12:19,TRF/UPI/618590/fathima.natara250@tamira,321.93,Dr,"1,678.07 Cr"
+2026-10-08 07:12:37,TRF/UPI/171390/gayathri.iyer444@vaigai,193.41,Dr,"1,484.66 Cr"
+2026-10-08 07:12:51,TRF/UPI/761367/arun.pillai447@kaveri,296.26,Dr,"1,188.40 Cr"
+2026-10-25 08:12:59,TRF/UPI/661459/anitha.raman986@palar,"90,500.00",Cr,"91,688.40 Cr"
+2026-10-25 08:16:23,TRF/UPI/607875/arun.pillai237@tamira,"12,178.13",Dr,"79,510.27 Cr"
+2026-10-25 08:16:42,TRF/UPI/279454/fathima.natara250@tamira,"7,205.10",Dr,"72,305.17 Cr"
+2026-10-25 08:17:02,TRF/UPI/017416/arun.pillai447@kaveri,"10,649.51",Dr,"61,655.66 Cr"
+2026-10-25 08:17:12,TRF/UPI/763650/murugan.sundar707@kaveri,"14,718.35",Dr,"46,937.31 Cr"
+2026-10-25 08:17:26,TRF/UPI/502665/janani.thomas269@vaigai,"7,001.60",Dr,"39,935.71 Cr"
+2026-10-25 08:17:39,TRF/UPI/580252/prakash.subram171@vaigai,"14,879.48",Dr,"25,056.23 Cr"
+2026-10-25 08:17:58,TRF/UPI/385429/gayathri.iyer444@vaigai,"15,017.87",Dr,"10,038.36 Cr"
+2026-10-25 08:18:08,TRF/UPI/475461/ajay.rajan871@palar,"6,134.96",Dr,"3,903.40 Cr"
+2026-10-27 10:43:04,IMPS/740441570181/198837,"1,48,909.93",Cr,"1,52,813.33 Cr"
+2026-10-27 10:45:43,TRF/UPI/553271/saravanan.nair122@vaigai,"28,325.72",Dr,"1,24,487.61 Cr"
+2026-10-27 10:45:46,TRF/UPI/814566/arun.pillai237@tamira,"36,101.41",Dr,"88,386.20 Cr"
+2026-10-27 10:45:53,TRF/UPI/852151/mary.sundaram18@vaigai,"24,066.64",Dr,"64,319.56 Cr"
+2026-10-27 10:46:01,TRF/UPI/871710/vikram.raman17@tamira,"15,304.31",Dr,"49,015.25 Cr"
+2026-10-27 10:46:12,TRF/UPI/672569/janani.thomas269@vaigai,"40,644.55",Dr,"8,370.70 Cr"

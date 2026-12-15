@@ -9,3 +9,4 @@ data/server/
 
 # deployment secrets
 deploy/.env
+output/goa_candolim/

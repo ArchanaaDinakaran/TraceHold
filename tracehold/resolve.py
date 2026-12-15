@@ -18,7 +18,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .banks import BANKS, SINK_VPAS, bank_of_account, bank_of_vpa
+from . import settings
+from .banks import BANKS, bank_of_account, bank_of_vpa
 
 TRANSFER_MODES = ["UPI", "IMPS", "NEFT", "RTGS"]
 # Matching on amount + time alone (no reference on either side) must be tight: instant
@@ -218,8 +219,9 @@ def _node_for(r, known: set, aliases: dict) -> str:
     if r.mode == "CHG":
         return "EXT:BANK_CHARGES"
     if isinstance(r.cp_vpa, str):
-        if r.cp_vpa in SINK_VPAS:
-            return f"SINK:{SINK_VPAS[r.cp_vpa]}:{r.cp_vpa}"
+        sinks = settings.get()["sink_vpas"]
+        if r.cp_vpa in sinks:
+            return f"SINK:{sinks[r.cp_vpa]}:{r.cp_vpa}"
         if f"VPA:{r.cp_vpa}" in aliases:
             return aliases[f"VPA:{r.cp_vpa}"]
         return f"VPA:{r.cp_vpa}"
@@ -249,15 +251,45 @@ def _info(node: str, r) -> dict:
     return {"kind": "external_other", "name": r.cp_name}
 
 
-def find_seeds(txns: pd.DataFrame, complaint: dict) -> dict[str, str]:
-    """Map the complaint's fraud transactions to victim debit rows. Returns {debit_uid: case_id}."""
+def find_seeds(txns: pd.DataFrame, complaint: dict, exclude: set | None = None) -> dict[str, str]:
+    """Map the complaint's fraud transactions to victim debit rows. Returns {debit_uid: case_id}.
+
+    Each statement row is claimed at most once, so two payments of the same amount are two seeds.
+    Payments that carry a reference are matched first (they are unambiguous); the rest go to the
+    unclaimed row with the same amount closest in time to the reported time. `exclude` holds rows
+    already claimed by other complaints.
+    """
     v = txns[(txns.account == complaint["victim_account"]) & (txns.direction == "D")]
-    seeds = {}
-    for f in complaint["fraud_transactions"]:
-        m = v[(v.amount.round(2) == round(f["amount"], 2))]
-        if f.get("ref"):
-            m2 = m[m.ref.astype(str).apply(lambda x: x == f["ref"] or (len(x) >= 6 and f["ref"].endswith(x)))]
-            m = m2 if len(m2) else m
-        if len(m):
-            seeds[m.iloc[0].uid] = complaint["case_id"]
+    claimed = set(exclude or ())
+    seeds: dict[str, str] = {}
+
+    def pick(f, with_ref: bool):
+        m = v[(v.amount.round(2) == round(f["amount"], 2)) & ~v.uid.isin(claimed)]
+        if m.empty:
+            return None
+        if with_ref:
+            ref = str(f["ref"])
+            m2 = m[m.ref.astype(str).apply(lambda x: x == ref or (len(x) >= 6 and ref.endswith(x)))]
+            if m2.empty:
+                return None
+            m = m2
+        if f.get("ts") is not None and len(m) > 1:
+            t = pd.Timestamp(f["ts"])
+            m = m.assign(_d=(m.ts - t).abs()).sort_values("_d", kind="stable")
+        return m.iloc[0].uid
+
+    frauds = list(complaint["fraud_transactions"])
+    leftover = []
+    for f in frauds:
+        uid = pick(f, True) if f.get("ref") else None
+        if uid is None:
+            leftover.append(f)
+        else:
+            claimed.add(uid)
+            seeds[uid] = complaint["case_id"]
+    for f in leftover:
+        uid = pick(f, False)
+        if uid is not None:
+            claimed.add(uid)
+            seeds[uid] = complaint["case_id"]
     return seeds

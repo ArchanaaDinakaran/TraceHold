@@ -20,7 +20,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from tracehold.banks import bank_name
-from tracehold.pipeline import NullAudit, load_case
+from tracehold.pipeline import NullAudit, detect_as_of, load_case
 from tracehold.plan import make_plan
 from tracehold.trace import RULES
 
@@ -173,7 +173,7 @@ def plan(case: Case, as_of: str, rule: str, delay: int, username: str):
     key = (case.id, ec.version, t, rule, int(delay))
     p = _get(_plans, key)
     if p is None:
-        p = make_plan(ec.events, ec.stmts, ec.seeds, ec.victims, ec.det, ec.res, as_of=t, rule=rule,
+        p = make_plan(ec.events, ec.stmts, ec.seeds, ec.victims, detect_as_of(ec, t), ec.res, as_of=t, rule=rule,
                       response_delay_min=delay)
         _put(_plans, key, p, MAX_PLANS)
     return ec, p, t

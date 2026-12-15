@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+from . import settings
+
 BANKS = {
     "KAVR": {"name": "Kaveri Bank", "code": "3101", "handle": "kaveri"},
     "VAIG": {"name": "Vaigai Bank", "code": "5202", "handle": "vaigai"},
@@ -21,12 +23,7 @@ HANDLE_TO_BANK = {v["handle"]: k for k, v in BANKS.items()}
 
 # Counterparties that mean "money has left the banking system" (cash-out sinks).
 # In a real deployment this list comes from investigators / I4C intelligence.
-SINK_VPAS = {
-    "coinvault.pay@palar": "CRYPTO",
-    "bitnest.in@kaveri": "CRYPTO",
-    "quikwallet.load@vaigai": "WALLET",
-    "paywala.topup@tamira": "WALLET",
-}
+SINK_VPAS = dict(settings.get()["sink_vpas"])      # see tracehold/settings.py to add real exchanges
 
 
 def bank_of_account(acct: str) -> str | None:

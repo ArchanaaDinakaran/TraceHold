@@ -6,10 +6,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+import pandas as pd
+
 from .detect import detect
 from .ingest import AuditLog, load_statements, statement_files
 from .plan import make_plan
-from .resolve import find_reversals, find_seeds, resolve
+from .resolve import Resolution, find_reversals, find_seeds, resolve
 from .trace import build_events
 
 
@@ -69,7 +71,7 @@ def load_case(statement_dirs, complaint_files, audit_path=None, actor="demo-IO",
         raise ValueError("No complaint in this case yet.")
     seeds, victims = {}, set()
     for c in complaints:
-        s = find_seeds(txns, c)
+        s = find_seeds(txns, c, exclude=set(seeds))
         seeds.update(s)
         victims.add(c["victim_account"])
         audit.append("SEED", {"case_id": c["case_id"], "matched_fraud_txns": len(s),
@@ -80,8 +82,37 @@ def load_case(statement_dirs, complaint_files, audit_path=None, actor="demo-IO",
     return Case(stmts, txns, res, events, seeds, victims, complaints, det, audit, reversals)
 
 
-def plan_case(case: Case, as_of: datetime | None, rule="proportional", response_delay_min=60, actor="demo-IO"):
-    plan = make_plan(case.events, case.stmts, case.seeds, case.victims, case.det, case.res,
+def detect_as_of(case: Case, as_of: datetime | None):
+    """Mule scores using only what was known at `as_of` (no hindsight). `None` = all statements.
+
+    A replay at 'complaint + 30 min' must not use behaviour that happens afterwards: it would label
+    an account a mule because of money it moves later, and it would measure dwell time from
+    withdrawals that have not happened yet. Results are cached per time on the case.
+    """
+    if as_of is None:
+        return case.det
+    cache = case.__dict__.setdefault("_det_cache", {})
+    key = pd.Timestamp(as_of).isoformat()
+    if key in cache:
+        return cache[key]
+    cut = case.txns[case.txns.ts <= as_of]
+    if cut.empty:
+        return case.det
+    ids = set(cut.uid)
+    pairs = case.res.pairs
+    if len(pairs):
+        pairs = pairs[pairs.debit_uid.isin(ids) & pairs.credit_uid.isin(ids)]
+    res = Resolution(pairs=pairs, cp_node=case.res.cp_node, aliases=case.res.aliases, node_info=case.res.node_info)
+    det = detect(cut, res, case.stmts)
+    if len(cache) >= 64:
+        cache.pop(next(iter(cache)))
+    cache[key] = det
+    return det
+
+
+def plan_case(case: Case, as_of: datetime | None, rule="proportional", response_delay_min=None, actor="demo-IO"):
+    det = detect_as_of(case, as_of)
+    plan = make_plan(case.events, case.stmts, case.seeds, case.victims, det, case.res,
                      as_of=as_of, rule=rule, response_delay_min=response_delay_min)
     case.audit.append("PLAN", {"as_of": str(as_of), "rule": rule, "holdable_now": plan.summary["holdable_now"],
                                "accounts_to_lien": plan.summary["accounts_to_lien"]}, actor)

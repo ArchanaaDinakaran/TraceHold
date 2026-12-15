@@ -1,0 +1,29 @@
+Palar Bank - Statement of Account
+Account Number,630397037634
+Account Holder,KEERTHI BABU
+Account Open Date,05/10/2026
+Statement Period,05/10/2026 to 30/10/2026
+Opening Balance,0.00
+
+Transaction Date,Particulars,Amount,Dr/Cr,Balance
+2026-10-07 08:46:44,TRF/UPI/898756/harini.reddy28@okpay,500.00,Cr,500.00 Cr
+2026-10-07 13:23:44,TRF/UPI/074845/dinesh.reddy25@okpay,"2,000.00",Cr,"2,500.00 Cr"
+2026-10-20 20:19:59,TRF/UPI/596736/ganesh.kumar9@vaigai,"4,451.38",Cr,"6,951.38 Cr"
+2026-10-21 08:09:59,TRF/UPI/091764/fathima.natara250@tamira,"1,091.27",Dr,"5,860.11 Cr"
+2026-10-21 08:11:48,TRF/UPI/306178/deepa.pandian745@kaveri,"3,273.81",Dr,"2,586.30 Cr"
+2026-10-21 19:38:28,TRF/UPI/118418/sneha.raman134@palar,"11,680.90",Cr,"14,267.20 Cr"
+2026-10-22 07:21:51,TRF/UPI/092534/keerthi.nair454@vaigai,"9,621.82",Cr,"23,889.02 Cr"
+2026-10-22 10:54:56,TRF/UPI/303551/naveen.raman556@tamira,"8,424.55",Dr,"15,464.47 Cr"
+2026-10-22 10:57:31,TRF/UPI/927481/saravanan.nair403@palar,"12,476.23",Dr,"2,988.24 Cr"
+2026-10-22 21:39:32,TRF/UPI/529922/gayathri.babu841@kaveri,"38,705.68",Cr,"41,693.92 Cr"
+2026-10-23 17:30:23,TRF/UPI/342700/manoj.thomas334@kaveri,"37,811.86",Dr,"3,882.06 Cr"
+2026-10-26 10:43:26,TRF/UPI/912629/ganesh.kumar9@vaigai,"13,631.60",Cr,"17,513.66 Cr"
+2026-10-27 04:35:00,TRF/UPI/973652/prakash.pillai542@palar,"13,411.59",Dr,"4,102.07 Cr"
+2026-10-27 10:00:12,TRF/UPI/449953/keerthi.nair454@vaigai,"8,806.46",Cr,"12,908.53 Cr"
+2026-10-27 10:19:00,TRF/UPI/032992/vikram.raman17@tamira,"1,162.38",Cr,"14,070.91 Cr"
+2026-10-27 11:36:22,TRF/UPI/769984/sneha.raman134@palar,"12,158.17",Cr,"26,229.08 Cr"
+2026-10-27 18:19:33,TRF/UPI/496565/naveen.raman556@tamira,"10,852.54",Dr,"15,376.54 Cr"
+2026-10-27 18:21:57,TRF/UPI/682583/imran.nataraja111@tamira,"10,703.91",Dr,"4,672.63 Cr"
+2026-10-28 03:32:06,TRF/UPI/862573/gayathri.iyer444@vaigai,"7,449.87",Cr,"12,122.50 Cr"
+2026-10-28 11:43:09,TRF/UPI/153625/deepa.pandian745@kaveri,"3,435.36",Dr,"8,687.14 Cr"
+2026-10-28 11:45:24,TRF/UPI/286593/revathi.pandia366@vaigai,"3,840.30",Dr,"4,846.84 Cr"
