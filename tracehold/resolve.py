@@ -22,14 +22,11 @@ from . import settings
 from .banks import BANKS, bank_of_account, bank_of_vpa
 
 TRANSFER_MODES = ["UPI", "IMPS", "NEFT", "RTGS"]
-# Matching on amount + time alone (no reference on either side) must be tight: instant
-# payments post within seconds; NEFT/RTGS can be batched, so they get more room.
-MATCH_WINDOW_S = 180
-WINDOW_S = {"UPI": MATCH_WINDOW_S, "IMPS": MATCH_WINDOW_S, "NEFT": 6 * 3600, "RTGS": 4 * 3600}
-# When both sides carry the same reference (RRN / UTR) the match is certain even if the two
-# banks post it days apart (holidays, batches, a date-only statement).
-REF_WINDOW_S = 3 * 86400
-REVERSAL_WINDOW_S = 7 * 86400
+# Windows and confidence levels come from settings (tracehold/settings.py explains each value).
+
+
+def _R() -> dict:
+    return settings.get()["resolve"]
 
 
 @dataclass
@@ -47,21 +44,25 @@ def _date_only(row) -> bool:
 
 def _window_ok(d, c, conf: float) -> bool:
     dt = abs((c.ts - d.ts).total_seconds())
-    if conf >= 0.9:
-        return dt <= REF_WINDOW_S
+    R = _R()
+    if conf >= R["confidence_suffix"]:
+        return dt <= R["ref_window_s"]
     if _date_only(d) or _date_only(c):
         return d.ts.date() == c.ts.date()
-    return dt <= max(WINDOW_S.get(d.mode, MATCH_WINDOW_S), WINDOW_S.get(c.mode, MATCH_WINDOW_S))
+    w = R["match_window_s"]
+    return dt <= max(w.get(d.mode, w["UPI"]), w.get(c.mode, w["UPI"]))
 
 
 def _ref_compatible(a, b) -> tuple[bool, float]:
+    R = _R()
     if not a or not b or pd.isna(a) or pd.isna(b):
-        return True, 0.6
+        return True, R["confidence_amount_time"]
     a, b = str(a), str(b)
     if a == b:
-        return True, 1.0
-    if len(a) >= 6 and len(b) >= 6 and (a.endswith(b) or b.endswith(a)):
-        return True, 0.9
+        return True, R["confidence_ref"]
+    n = R["suffix_min_len"]
+    if len(a) >= n and len(b) >= n and (a.endswith(b) or b.endswith(a)):
+        return True, R["confidence_suffix"]
     return False, 0.0
 
 
@@ -89,7 +90,7 @@ def find_reversals(txns: pd.DataFrame) -> list[dict]:
     out, used = [], set()
     for c in cre.itertuples():
         cands = txns[(txns.account == c.account) & (txns.direction == "D") & (txns.amount.round(2) == round(c.amount, 2))
-                     & (txns.ts <= c.ts) & ((c.ts - txns.ts).dt.total_seconds() <= REVERSAL_WINDOW_S)]
+                     & (txns.ts <= c.ts) & ((c.ts - txns.ts).dt.total_seconds() <= _R()["reversal_window_s"])]
         for d in cands.sort_values("ts", ascending=False).itertuples():
             if d.uid in used:
                 continue
@@ -170,6 +171,9 @@ def resolve(txns: pd.DataFrame, decisions: dict | None = None) -> Resolution:
         if d is not None and c is not None:
             cands.append((2.0, 0, d, c))                  # officer-confirmed: always taken first
     cands.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    R = _R()
+    method_of = {R["confidence_ref"]: "ref", R["confidence_suffix"]: "ref_suffix",
+                 R["confidence_amount_time"]: "amount_time"}
     used_d, used_c, pairs = set(), set(), []
     for conf, _, d, c in cands:
         if d.uid in used_d or c.uid in used_c:
@@ -179,10 +183,10 @@ def resolve(txns: pd.DataFrame, decisions: dict | None = None) -> Resolution:
         officer = conf == 2.0
         ambiguous = not officer and (n_d.get(d.uid, 1) > 1 or n_c.get(c.uid, 1) > 1)
         pairs.append({"debit_uid": d.uid, "credit_uid": c.uid, "src": d.account, "dst": c.account,
-                      "ts": d.ts, "amount": d.amount, "confidence": 1.0 if officer else conf,
-                      "method": "officer_confirmed" if officer else
-                      {1.0: "ref", 0.9: "ref_suffix", 0.6: "amount_time"}[conf],
-                      "ambiguous": ambiguous, "needs_review": not officer and (conf < 0.9 or ambiguous)})
+                      "ts": d.ts, "amount": d.amount, "confidence": R["confidence_ref"] if officer else conf,
+                      "method": "officer_confirmed" if officer else method_of[conf],
+                      "ambiguous": ambiguous,
+                      "needs_review": not officer and (conf < R["review_below_confidence"] or ambiguous)})
     pairs_df = pd.DataFrame(pairs)
 
     # Learn aliases from matched pairs.

@@ -42,33 +42,16 @@ def bank_of_vpa(vpa: str) -> str | None:
 # --------------------------------------------------------------------------
 # Real banks. The IFSC's first four letters identify the bank. This list covers the
 # banks that receive most mule traffic; unknown prefixes still work (shown as the code).
+# The list itself is data: tracehold/reference/banks_india.json.
 # --------------------------------------------------------------------------
-IFSC_BANKS = {
-    "SBIN": "State Bank of India", "HDFC": "HDFC Bank", "ICIC": "ICICI Bank", "UTIB": "Axis Bank",
-    "PUNB": "Punjab National Bank", "BARB": "Bank of Baroda", "KKBK": "Kotak Mahindra Bank",
-    "CNRB": "Canara Bank", "UBIN": "Union Bank of India", "IDIB": "Indian Bank", "IOBA": "Indian Overseas Bank",
-    "BKID": "Bank of India", "MAHB": "Bank of Maharashtra", "CBIN": "Central Bank of India", "UCBA": "UCO Bank",
-    "PSIB": "Punjab & Sind Bank", "INDB": "IndusInd Bank", "YESB": "Yes Bank", "IDFB": "IDFC First Bank",
-    "FDRL": "Federal Bank", "RATN": "RBL Bank", "KVBL": "Karur Vysya Bank", "TMBL": "Tamilnad Mercantile Bank",
-    "CIUB": "City Union Bank", "SIBL": "South Indian Bank", "KARB": "Karnataka Bank", "BDBL": "Bandhan Bank",
-    "AUBL": "AU Small Finance Bank", "ESFB": "Equitas Small Finance Bank", "UJVN": "Ujjivan Small Finance Bank",
-    "DBSS": "DBS Bank India", "JAKA": "Jammu & Kashmir Bank", "DLXB": "Dhanlaxmi Bank", "CSBK": "CSB Bank",
-    "IBKL": "IDBI Bank", "PYTM": "Paytm Payments Bank", "AIRP": "Airtel Payments Bank",
-    "IPOS": "India Post Payments Bank", "FINO": "Fino Payments Bank", "JIOP": "Jio Payments Bank",
-}
+IFSC_BANKS = {k: v for k, v in settings.reference("banks_india")["ifsc_prefix_to_bank"]["codes"].items()}
 IFSC_RE = re.compile(r"\b([A-Z]{4})0([A-Z0-9]{6})\b")
 
 # UPI handle -> IFSC bank code of the bank behind it. Third-party app handles (e.g. @ybl) are
 # issued by a partner bank; this maps to that bank, which is the one to send the s.94 request to.
 # Only well-known handles are listed here. Before go-live, complete it from NPCI's published
 # list of UPI handles; an unknown handle just means the bank shows as "to be identified".
-UPI_HANDLES = {
-    "sbi": "SBIN", "oksbi": "SBIN", "hdfcbank": "HDFC", "okhdfcbank": "HDFC", "icici": "ICIC",
-    "okicici": "ICIC", "axisbank": "UTIB", "okaxis": "UTIB", "axl": "UTIB", "ybl": "YESB", "ibl": "ICIC",
-    "paytm": "PYTM", "ptyes": "YESB", "ptaxis": "UTIB", "pthdfc": "HDFC", "ptsbi": "SBIN", "apl": "UTIB",
-    "yapl": "YESB", "kotak": "KKBK", "pnb": "PUNB", "barodampay": "BARB", "yesbank": "YESB",
-    "idfcfirst": "IDFB", "federal": "FDRL", "fbl": "FDRL", "airtel": "AIRP", "freecharge": "UTIB",
-}
+UPI_HANDLES = dict(settings.reference("banks_india")["upi_handle_to_bank"]["handles"])
 
 
 def bank_of_ifsc(ifsc: str | None) -> str | None:

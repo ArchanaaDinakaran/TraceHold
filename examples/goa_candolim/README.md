@@ -18,7 +18,7 @@ Statements come in three formats on purpose (CSV, Excel, PDF), as different bank
 
 ## Test it in the app
 
-1. Start the app (`run.bat`), sign in as `officer` / `tracehold-demo`.
+1. Start the app (`run.bat`) and sign in with the demo officer account shown on the sign-in page.
 2. Create a new case, for example "Goa replica: Candolim ring".
 3. Add bank statements: select **all files** in `statements/round1_first_requests/`, then "Add to case".
 4. Complaint: open the "Upload complaint file (JSON)" tab, select **all 40 files** in `complaints/`, then "Add complaint files".
@@ -37,19 +37,22 @@ python -m pytest -q tests/test_goa_case.py      # the same checks as automated t
 python scripts/test_candolim.py                 # optional: rebuilds a fresh replica from the generator (scenarios/candolim.py)
 ```
 
-## Results (verified 27 Nov 2026 on the committed files)
+## Results (verified 16 Dec 2026 on the committed files)
 
 | Check | Result |
 |---|---|
 | Fraud payments matched to statements | 71 / 71 |
 | Statements that reconcile | 209 / 209 |
-| HIGH-risk accounts that are really mules (precision) | 100% (85 flagged) |
-| Mules flagged HIGH (recall) | 88.5% of 96; the rest show as MEDIUM |
+| HIGH-risk accounts that are really mules (precision) | 100% (84 flagged) |
+| Mules flagged HIGH (recall) | 87.5% of 96; the rest show as MEDIUM |
 | Mules wrongly protected as businesses | 0 |
-| Legitimate decoys (73) | 0 HIGH, 5 MEDIUM (ordinary people who pass on most of a salary), 62 protected as real businesses |
+| Legitimate decoys (73) | 0 HIGH, 1 MEDIUM, 62 protected as real businesses |
 | Round-1 statements -> next-request list | covers all 36 round-2 accounts |
 | Conservation gap (money in = held + cashed out + left our data) | under Rs 1 |
-| Load + analyse 136 statements (7,615 rows) | about 10 s |
+| Load + analyse 209 statements (48,895 rows) | about 40 s on a laptop |
+
+Rebuild the data with `python scripts/build_goa_example.py` (same seed, same files). Victims pay round
+sums, as people do when told to "transfer 2 lakh"; complaint numbers follow the NCRP format (state code first).
 
 The share of each complaint's money still in accounts we hold statements for depends on how fast the replica's mules move
 money, which is an assumption. Use it to show the *shape* of the delay cost, not as a forecast for the real case.

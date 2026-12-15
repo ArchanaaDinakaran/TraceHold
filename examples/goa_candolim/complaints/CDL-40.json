@@ -1,13 +1,13 @@
 {
   "case_id": "CDL-40",
-  "ack_no": "33104047886534",
+  "ack_no": "27263657507297",
   "victim_account": "630347886534",
   "fraud_type": "apk",
   "complaint_ts": "2026-10-23T08:16:16",
   "fraud_transactions": [
     {
-      "ref": "850736842161",
-      "amount": 223300.0,
+      "ref": "738972067370",
+      "amount": 225000.0,
       "ts": "2026-10-22T21:33:29"
     }
   ]

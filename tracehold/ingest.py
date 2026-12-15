@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import generic
+from . import generic, settings
 from .banks import COLUMNS, parse_narration, read_row
 
 
@@ -145,7 +145,6 @@ def _lines_xlsx(path: Path) -> list[list[str]]:
     return out
 
 
-MAX_PDF_PAGES = 2000
 
 
 def _lines_pdf(path: Path) -> list[list[str]]:
@@ -155,17 +154,18 @@ def _lines_pdf(path: Path) -> list[list[str]]:
     lines: list[list[str]] = []
     rows: list[list[str]] = []
     with pdfplumber.open(path) as pdf:
-        if len(pdf.pages) > MAX_PDF_PAGES:
-            raise ValueError(f"PDF has {len(pdf.pages)} pages; the limit is {MAX_PDF_PAGES}.")
+        limit = settings.get()["ingest"]["max_pdf_pages"]
+        if len(pdf.pages) > limit:
+            raise ValueError(f"PDF has {len(pdf.pages)} pages; the limit is {limit}.")
         for line in (pdf.pages[0].extract_text() or "").splitlines():
             if ":" in line:
                 key, val = line.split(":", 1)
                 lines.append([key.strip(), val.strip()])
             elif line.strip():
                 lines.append([line.strip()])
-        for settings in (None, {"vertical_strategy": "text", "horizontal_strategy": "text"}):
+        for strategy in (None, {"vertical_strategy": "text", "horizontal_strategy": "text"}):
             for page in pdf.pages:
-                for table in (page.extract_tables() if settings is None else page.extract_tables(settings)):
+                for table in (page.extract_tables() if strategy is None else page.extract_tables(strategy)):
                     for r in table:
                         rows.append(["" if c is None else str(c) for c in r])
             if _has_header(rows):

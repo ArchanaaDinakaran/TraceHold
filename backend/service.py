@@ -19,6 +19,7 @@ import pandas as pd
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from tracehold import settings
 from tracehold.banks import bank_name
 from tracehold.pipeline import NullAudit, detect_as_of, load_case
 from tracehold.plan import make_plan
@@ -147,7 +148,7 @@ def timeline(ec) -> dict:
     seed_ts = sorted(e.ts for e in ec.events.itertuples() if e.debit_uid in ec.seeds)
     t_first, t_last = seed_ts[0].to_pydatetime(), ec.events.ts.max().to_pydatetime()
     complaint_ts = min(datetime.fromisoformat(c["complaint_ts"]) for c in ec.complaints)
-    golden = min(t_last, max(t_first, complaint_ts + timedelta(minutes=30)))
+    golden = min(t_last, max(t_first, complaint_ts + timedelta(minutes=settings.get()["timeline"]["golden_hour_min"])))
     return {"first_fraud": t_first, "last_event": t_last, "golden_hour": golden, "first_complaint": complaint_ts,
             "complaints": [{"complaint_id": c["case_id"], "complaint_ts": c["complaint_ts"],
                             "first_fraud": min(f["ts"] for f in c["fraud_transactions"])} for c in ec.complaints]}

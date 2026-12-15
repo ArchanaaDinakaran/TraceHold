@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 from datetime import timedelta
 from pathlib import Path
 
@@ -87,6 +88,17 @@ class CandolimWorld(World):
             return                                         # history credits sit there (normal business)
         super()._mule_received(a, amount, ts)
 
+    # ---- victims pay round sums: a person told to "transfer 2 lakh for verification" sends 2,00,000,
+    #      not 1,98,437.52. Unit grows with the amount, as people round bigger sums more coarsely.
+    def _split(self, total: float, k: int) -> list[float]:
+        unit = 5000 if total >= 200000 else 1000 if total >= 20000 else 100
+        units = max(k, round(total / unit))
+        w = [self.rng.uniform(0.5, 1.5) for _ in range(k)]
+        s = sum(w)
+        parts = [max(1, round(units * x / s)) for x in w]
+        parts[-1] = max(1, units - sum(parts[:-1]))
+        return [float(p * unit) for p in parts]
+
     # ---- complaints: digital-arrest victims report late
     def add_typed_case(self, case_id, ring_id, day, kind):
         rng = self.rng
@@ -103,9 +115,21 @@ class CandolimWorld(World):
         c["complaint_ts"] = c["tranches"][-1]["ts"] + timedelta(hours=rng.uniform(*late))
 
 
+# NCRP acknowledgement numbers: 14 digits, beginning with the two-digit state code of the complainant
+# (Census/LGD codes). Victims of a national panel are spread across states; the rest is a running number.
+STATE_CODES = {"27": 0.30, "29": 0.15, "33": 0.12, "36": 0.10, "07": 0.10, "30": 0.08, "24": 0.08, "32": 0.07}
+
+
+def ack_no(w: "CandolimWorld", c: dict) -> str:
+    rng = w.ack_rng
+    state = rng.choices(list(STATE_CODES), weights=list(STATE_CODES.values()))[0]
+    return state + str(c["complaint_ts"].year)[2:] + f"{rng.randint(0, 10**10 - 1):010d}"
+
+
 def build(out_dir: str | Path, seed: int = 26) -> CandolimWorld:
     out = Path(out_dir)
     w = CandolimWorld(seed=seed, n_individuals=2500, n_merchants=60)
+    w.ack_rng = random.Random(seed + 1)      # separate stream: acknowledgement numbers don't change the world
     for r in (1, 2, 3):                                     # three 'master' networks under one panel
         w.add_ring(r, n_l1=6, n_l2=14, n_l3=8, n_coll=4, structuring=(r != 3))
         w.make_shell_current(r, "L1", 2)
@@ -133,7 +157,7 @@ def build(out_dir: str | Path, seed: int = 26) -> CandolimWorld:
     cdir.mkdir(parents=True, exist_ok=True)
     for c in w.cases:
         (cdir / f"{c['case_id']}.json").write_text(json.dumps({
-            "case_id": c["case_id"], "ack_no": "3310" + c["case_id"][-2:] + c["victim"][-8:],
+            "case_id": c["case_id"], "ack_no": ack_no(w, c),
             "victim_account": c["victim"], "fraud_type": c["fraud_type"],
             "complaint_ts": c["complaint_ts"].isoformat(timespec="seconds"),
             "fraud_transactions": [{"ref": t.get("ref"), "amount": t["amount"],

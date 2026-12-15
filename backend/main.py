@@ -56,6 +56,7 @@ app.include_router(auth.router)
 app.include_router(cases.router)
 app.include_router(analysis.router)
 app.include_router(formats.router)
+app.include_router(formats.settings_router)
 
 
 @app.middleware("http")

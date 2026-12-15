@@ -1,0 +1,22 @@
+{
+  "_about": "Counterparties that mean money has left the banking system (crypto exchanges, wallet top-ups, known cash-out agents). Tracing stops there and the amount counts as cashed out.",
+  "_source": "In a real deployment this list is investigator / I4C intelligence and is kept per deployment. ATM withdrawals need no entry: they are recognised from the narration.",
+  "counterparties": {
+    "coinvault.pay@palar": {
+      "kind": "CRYPTO",
+      "note": "fictional exchange used in the synthetic demo and Goa data"
+    },
+    "bitnest.in@kaveri": {
+      "kind": "CRYPTO",
+      "note": "fictional exchange used in the synthetic demo and Goa data"
+    },
+    "quikwallet.load@vaigai": {
+      "kind": "WALLET",
+      "note": "fictional wallet used in the synthetic demo and Goa data"
+    },
+    "paywala.topup@tamira": {
+      "kind": "WALLET",
+      "note": "fictional wallet used in the synthetic demo and Goa data"
+    }
+  }
+}
