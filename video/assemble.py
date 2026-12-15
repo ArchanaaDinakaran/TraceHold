@@ -203,14 +203,15 @@ for seg, t0 in zip(script, starts):
                 f"box=1:boxcolor=0x0f1720@0.9:boxborderw=18|26:enable={en}")
 style = ("FontName=Segoe UI,FontSize=17,PrimaryColour=&H00FFFFFF,OutlineColour=&H70000000,"
          "BorderStyle=3,Outline=6,Shadow=0,MarginV=22,Alignment=2")
-lines.append(f"{prev}{','.join(draw)},subtitles=subs.srt:force_style='{style}'[v]")
+lines.append(f"{prev}{','.join(draw)},subtitles=subs.srt:force_style='{style}',format=yuv420p[v]")
 (V / "graph.txt").write_text(";\n".join(lines), encoding="utf-8")
 
 cmd = ["ffmpeg", "-y", "-loglevel", "error"]
 for c in clips:
     cmd += ["-i", c.name]
 cmd += ["-i", str(OUT / "narration.wav"), "-/filter_complex", "graph.txt", "-map", "[v]", "-map", f"{len(clips)}:a",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", str(FPS),
+        "-pix_fmt", "yuv420p", "-profile:v", "high",      # 4:2:0 High profile: plays in every Windows/phone player "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
         "-af", "loudnorm=I=-16:TP=-1.5", "-shortest", "-movflags", "+faststart", str(OUT / "TraceHold_demo.mp4")]
 run(cmd)
 print(f"done: {total / 60:.1f} min, {len(cues)} cues, {len(focus)} zoom targets -> {OUT}")
