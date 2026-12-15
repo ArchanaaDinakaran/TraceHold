@@ -6,3 +6,6 @@ data/app/
 *.pyc
 .streamlit/secrets.toml
 data/server/
+
+# deployment secrets
+deploy/.env

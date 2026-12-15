@@ -30,11 +30,64 @@ SINK_VPAS = {
 
 
 def bank_of_account(acct: str) -> str | None:
+    """Only the fictional demo banks encode the bank in the account number. Real Indian account
+    numbers do not: for real statements the bank comes from the IFSC (see bank_of_ifsc)."""
     return CODE_TO_BANK.get(str(acct)[:4])
 
 
 def bank_of_vpa(vpa: str) -> str | None:
-    return HANDLE_TO_BANK.get(vpa.split("@")[-1]) if vpa and "@" in vpa else None
+    if not vpa or "@" not in vpa:
+        return None
+    handle = vpa.split("@")[-1].lower()
+    return HANDLE_TO_BANK.get(handle) or UPI_HANDLES.get(handle)
+
+
+# --------------------------------------------------------------------------
+# Real banks. The IFSC's first four letters identify the bank. This list covers the
+# banks that receive most mule traffic; unknown prefixes still work (shown as the code).
+# --------------------------------------------------------------------------
+IFSC_BANKS = {
+    "SBIN": "State Bank of India", "HDFC": "HDFC Bank", "ICIC": "ICICI Bank", "UTIB": "Axis Bank",
+    "PUNB": "Punjab National Bank", "BARB": "Bank of Baroda", "KKBK": "Kotak Mahindra Bank",
+    "CNRB": "Canara Bank", "UBIN": "Union Bank of India", "IDIB": "Indian Bank", "IOBA": "Indian Overseas Bank",
+    "BKID": "Bank of India", "MAHB": "Bank of Maharashtra", "CBIN": "Central Bank of India", "UCBA": "UCO Bank",
+    "PSIB": "Punjab & Sind Bank", "INDB": "IndusInd Bank", "YESB": "Yes Bank", "IDFB": "IDFC First Bank",
+    "FDRL": "Federal Bank", "RATN": "RBL Bank", "KVBL": "Karur Vysya Bank", "TMBL": "Tamilnad Mercantile Bank",
+    "CIUB": "City Union Bank", "SIBL": "South Indian Bank", "KARB": "Karnataka Bank", "BDBL": "Bandhan Bank",
+    "AUBL": "AU Small Finance Bank", "ESFB": "Equitas Small Finance Bank", "UJVN": "Ujjivan Small Finance Bank",
+    "DBSS": "DBS Bank India", "JAKA": "Jammu & Kashmir Bank", "DLXB": "Dhanlaxmi Bank", "CSBK": "CSB Bank",
+    "IBKL": "IDBI Bank", "PYTM": "Paytm Payments Bank", "AIRP": "Airtel Payments Bank",
+    "IPOS": "India Post Payments Bank", "FINO": "Fino Payments Bank", "JIOP": "Jio Payments Bank",
+}
+IFSC_RE = re.compile(r"\b([A-Z]{4})0([A-Z0-9]{6})\b")
+
+# UPI handle -> IFSC bank code of the bank behind it. Third-party app handles (e.g. @ybl) are
+# issued by a partner bank; this maps to that bank, which is the one to send the s.94 request to.
+# Only well-known handles are listed here. Before go-live, complete it from NPCI's published
+# list of UPI handles; an unknown handle just means the bank shows as "to be identified".
+UPI_HANDLES = {
+    "sbi": "SBIN", "oksbi": "SBIN", "hdfcbank": "HDFC", "okhdfcbank": "HDFC", "icici": "ICIC",
+    "okicici": "ICIC", "axisbank": "UTIB", "okaxis": "UTIB", "axl": "UTIB", "ybl": "YESB", "ibl": "ICIC",
+    "paytm": "PYTM", "ptyes": "YESB", "ptaxis": "UTIB", "pthdfc": "HDFC", "ptsbi": "SBIN", "apl": "UTIB",
+    "yapl": "YESB", "kotak": "KKBK", "pnb": "PUNB", "barodampay": "BARB", "yesbank": "YESB",
+    "idfcfirst": "IDFB", "federal": "FDRL", "fbl": "FDRL", "airtel": "AIRP", "freecharge": "UTIB",
+}
+
+
+def bank_of_ifsc(ifsc: str | None) -> str | None:
+    if not ifsc:
+        return None
+    m = IFSC_RE.search(str(ifsc).upper())
+    return m.group(1) if m else None
+
+
+def bank_name(code: str | None, default: str = "Bank to be identified") -> str:
+    """Display name for a bank code: demo bank code, IFSC prefix, or the code itself."""
+    if not code:
+        return default
+    if code in BANKS:
+        return BANKS[code]["name"]
+    return IFSC_BANKS.get(code, code)
 
 
 # --------------------------------------------------------------------------

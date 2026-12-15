@@ -1,7 +1,7 @@
 """Database models (SQLAlchemy 2). Works on SQLite (dev) and PostgreSQL (production)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine,
                         event)
@@ -15,7 +15,8 @@ class Base(DeclarativeBase):
 
 
 def now() -> datetime:
-    return datetime.now().replace(microsecond=0)
+    """UTC, stored without tzinfo (SQLite has no timezone type). The API returns it with 'Z'."""
+    return datetime.now(timezone.utc).replace(microsecond=0, tzinfo=None)
 
 
 class User(Base):
@@ -24,10 +25,15 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     full_name: Mapped[str] = mapped_column(String(128))
     role: Mapped[str] = mapped_column(String(16))           # officer | supervisor | admin | bank
+    # Unit / police station. A supervisor with a station sees only that station's cases;
+    # a supervisor without one (state level) sees all.
+    station: Mapped[str | None] = mapped_column(String(200), nullable=True)
     bank_code: Mapped[str | None] = mapped_column(String(8), nullable=True)   # for bank nodal officers (M4)
     salt: Mapped[str] = mapped_column(String(64))
     pw_hash: Mapped[str] = mapped_column(String(128))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Bumped on password change / deactivation: every token issued before is then rejected.
+    token_version: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
@@ -46,9 +52,18 @@ class Case(Base):
     complaints: Mapped[list["Complaint"]] = relationship(back_populates="case", cascade="all, delete-orphan",
                                                          order_by="Complaint.id")
 
+    @property
+    def active_files(self) -> list["CaseFile"]:
+        return [f for f in self.files if f.removed_at is None]
+
+    @property
+    def active_complaints(self) -> list["Complaint"]:
+        return [c for c in self.complaints if c.removed_at is None]
+
 
 class CaseFile(Base):
-    """An uploaded statement, stored byte-for-byte. Never modified; removal is logged."""
+    """An uploaded statement, stored byte-for-byte. Never modified and never deleted: removal only
+    takes it out of the analysis (removed_at), the original bytes stay for the chain of custody."""
     __tablename__ = "case_files"
     __table_args__ = (UniqueConstraint("case_id", "sha256"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -62,8 +77,12 @@ class CaseFile(Base):
     holder: Mapped[str | None] = mapped_column(String(128), nullable=True)
     rows: Mapped[int | None] = mapped_column(Integer, nullable=True)
     reconciled: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    layout: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    date_only: Mapped[bool] = mapped_column(Boolean, default=False)
     uploaded_by: Mapped[str] = mapped_column(String(64))
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    removed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     case: Mapped[Case] = relationship(back_populates="files")
 
 
@@ -79,12 +98,43 @@ class Complaint(Base):
     fraud_transactions: Mapped[list] = mapped_column(JSON)     # [{ref, amount, ts}]
     created_by: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    removed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     case: Mapped[Case] = relationship(back_populates="complaints")
 
     def as_engine_dict(self) -> dict:
         return {"case_id": self.complaint_id, "ack_no": self.ack_no, "victim_account": self.victim_account,
                 "complaint_ts": self.complaint_ts.isoformat(timespec="seconds"),
                 "fraud_transactions": self.fraud_transactions}
+
+
+class LinkDecision(Base):
+    """An officer's decision on a cross-bank link (debit row in one statement = credit row in another)."""
+    __tablename__ = "link_decisions"
+    __table_args__ = (UniqueConstraint("case_id", "debit_uid", "credit_uid"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"), index=True)
+    debit_uid: Mapped[str] = mapped_column(String(64))
+    credit_uid: Mapped[str] = mapped_column(String(64))
+    decision: Mapped[str] = mapped_column(String(16))          # confirmed | rejected
+    note: Mapped[str] = mapped_column(String(500), default="")
+    decided_by: Mapped[str] = mapped_column(String(64))
+    decided_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class StatementFormat(Base):
+    """A saved column mapping for a real bank's statement layout ({role: column header})."""
+    __tablename__ = "statement_formats"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    bank: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    columns: Mapped[dict] = mapped_column(JSON)
+    date_format: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    def as_engine_dict(self) -> dict:
+        return {"name": self.name, "bank": self.bank, "columns": self.columns, "date_format": self.date_format}
 
 
 class AuditEntry(Base):
@@ -112,14 +162,17 @@ def engine():
         s = get_settings()
         if s.database_url.startswith("sqlite"):
             s.data_dir.mkdir(parents=True, exist_ok=True)
-            _engine = create_engine(s.database_url, connect_args={"check_same_thread": False})
+            _engine = create_engine(s.database_url, connect_args={"check_same_thread": False, "timeout": 30})
 
             @event.listens_for(_engine, "connect")
             def _fk(dbapi_conn, _):
                 dbapi_conn.execute("PRAGMA foreign_keys=ON")
+                dbapi_conn.execute("PRAGMA journal_mode=WAL")
         else:
             _engine = create_engine(s.database_url, pool_pre_ping=True)
         _Session = sessionmaker(bind=_engine, expire_on_commit=False)
+        # NOTE: create_all only creates missing tables. Before production data exists, add Alembic
+        # migrations so schema changes do not require a fresh database.
         Base.metadata.create_all(_engine)
     return _engine
 

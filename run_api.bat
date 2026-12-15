@@ -10,5 +10,7 @@ call .venv\Scripts\activate.bat
 python -m pip install -q --upgrade pip
 python -m pip install -q -r requirements-server.txt
 echo API running at http://localhost:8000  (interactive docs: http://localhost:8000/docs)
+REM Local demo: demo accounts with a public password. Never use this on a server.
+set TRACEHOLD_DEMO_MODE=1
 python -m uvicorn backend.main:app --port 8000
 pause

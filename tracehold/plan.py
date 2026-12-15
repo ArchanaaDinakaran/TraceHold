@@ -111,12 +111,16 @@ def make_plan(events, stmts, seeds, victims, det: pd.DataFrame, res, as_of: date
         d = D.loc[a]
         got, held = sum(rec.values()), sum(sel.holdings.get(a, {}).values())
         short = round(got - held, 2)
-        if short < 1000 or d.business_guard or d.risk == "LOW":
+        # The traced money decides; the mule score only annotates. A low score is not proof of
+        # innocence, and a high score is not proof of guilt.
+        if short < 1000 or d.business_guard:
             continue
         layer = layers.get(a)
         note = ("SOP: prospective hold on first-layer mule account for the shortfall."
                 if layer == 1 else
                 "Consider prospective hold; SOP intends it mainly for first-layer accounts. Confirm with IO.")
+        if d.risk == "LOW":
+            note += " Low mule-risk score: verify the holder's role before requesting."
         prows.append({"account": a, "bank": stmts[a].bank, "holder": stmts[a].holder, "layer": layer,
                       "victim_money_received": round(got, 2), "still_held": round(held, 2),
                       "shortfall": short, "risk": d.risk, "note": note})

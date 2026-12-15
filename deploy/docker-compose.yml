@@ -1,0 +1,57 @@
+# TraceHold on one server (police station / district / state data centre).
+# Works fully offline once the images are built: no outside services are called.
+#
+#   cp deploy/.env.example deploy/.env     # then edit every value in it
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+#
+# Open https://<server-name>/docs . Only the proxy publishes ports; the API and the database
+# are reachable only inside the compose network.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tracehold
+      POSTGRES_USER: tracehold
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracehold -d tracehold"]
+      interval: 10s
+      retries: 5
+
+  api:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://tracehold:${POSTGRES_PASSWORD}@db:5432/tracehold
+      TRACEHOLD_SECRET_KEY: ${TRACEHOLD_SECRET_KEY:?set TRACEHOLD_SECRET_KEY in deploy/.env}
+      TRACEHOLD_ADMIN_USER: ${TRACEHOLD_ADMIN_USER:?set TRACEHOLD_ADMIN_USER in deploy/.env}
+      TRACEHOLD_ADMIN_PASSWORD: ${TRACEHOLD_ADMIN_PASSWORD:?set TRACEHOLD_ADMIN_PASSWORD in deploy/.env}
+      TRACEHOLD_DEMO_MODE: "0"
+      TRACEHOLD_CORS_ORIGINS: ${TRACEHOLD_CORS_ORIGINS:-}
+      TRACEHOLD_MAX_UPLOAD_MB: ${TRACEHOLD_MAX_UPLOAD_MB:-50}
+    volumes:
+      - evidence:/data            # original statement files and reports: back this volume up
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "443:443"
+      - "80:80"
+    environment:
+      TRACEHOLD_HOSTNAME: ${TRACEHOLD_HOSTNAME:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  pgdata:
+  evidence:
+  caddy_data:

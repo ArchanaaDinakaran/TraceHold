@@ -9,7 +9,7 @@ from pathlib import Path
 from .detect import detect
 from .ingest import AuditLog, load_statements, statement_files
 from .plan import make_plan
-from .resolve import find_seeds, resolve
+from .resolve import find_reversals, find_seeds, resolve
 from .trace import build_events
 
 
@@ -24,23 +24,47 @@ class Case:
     complaints: list
     det: object
     audit: AuditLog
+    reversals: list = None
 
 
-def load_case(statement_dirs, complaint_files, audit_path, actor="demo-IO", statement_paths=None,
-              log_ingest=True) -> Case:
+class NullAudit:
+    """For callers that log analysis themselves (the API logs one entry per analysed case version)."""
+    def append(self, *a, **k):
+        return {}
+
+    def verify(self):
+        return True, 0
+
+    def entries(self):
+        return []
+
+
+def load_case(statement_dirs, complaint_files, audit_path=None, actor="demo-IO", statement_paths=None,
+              log_ingest=True, complaints: list[dict] | None = None, audit=None, decisions: dict | None = None,
+              formats: list[dict] | None = None) -> Case:
     """statement_dirs: folders of statements (or pass statement_paths: explicit files).
+    complaint_files: complaint JSON files (or pass `complaints`: the parsed dicts).
+    audit: an object with append/verify/entries (default: a hash-chained file at audit_path).
+    decisions: officer decisions on cross-bank links ({"confirmed": {...}, "rejected": {...}}).
+    formats: saved column mappings for real bank layouts.
     log_ingest=False when uploads were already logged (saved cases log UPLOAD once, at upload time)."""
-    audit = AuditLog(audit_path)
+    audit = audit if audit is not None else AuditLog(audit_path)
     paths = list(statement_paths) if statement_paths is not None else statement_files(*statement_dirs)
     if not paths:
         raise ValueError("No bank statements in this case yet.")
-    stmts, txns = load_statements(paths, audit if log_ingest else None, actor)
+    stmts, txns = load_statements(paths, audit if log_ingest else None, actor, formats)
     if not log_ingest:
         bad = [s.account for s in stmts.values() if not s.recon["passed"]]
         audit.append("ANALYSE", {"statements": len(stmts), "reconciliation_failed": bad}, actor)
-    res = resolve(txns)
+    reversals = find_reversals(txns)
+    if reversals:
+        drop = {r["debit_uid"] for r in reversals} | {r["credit_uid"] for r in reversals}
+        txns = txns[~txns.uid.isin(drop)].reset_index(drop=True)
+        audit.append("REVERSALS", {"netted": len(reversals)}, actor)
+    res = resolve(txns, decisions)
     audit.append("RESOLVE", {"pairs": int(len(res.pairs)), "aliases": len(res.aliases)}, actor)
-    complaints = [json.loads(Path(p).read_text(encoding="utf-8")) for p in complaint_files]
+    complaints = list(complaints) if complaints is not None else \
+        [json.loads(Path(p).read_text(encoding="utf-8")) for p in complaint_files]
     if not complaints:
         raise ValueError("No complaint in this case yet.")
     seeds, victims = {}, set()
@@ -53,7 +77,7 @@ def load_case(statement_dirs, complaint_files, audit_path, actor="demo-IO", stat
     events = build_events(txns, res)
     det = detect(txns, res, stmts)
     audit.append("DETECT", {"accounts_scored": int(len(det)), "high": int((det.risk == "HIGH").sum())}, actor)
-    return Case(stmts, txns, res, events, seeds, victims, complaints, det, audit)
+    return Case(stmts, txns, res, events, seeds, victims, complaints, det, audit, reversals)
 
 
 def plan_case(case: Case, as_of: datetime | None, rule="proportional", response_delay_min=60, actor="demo-IO"):

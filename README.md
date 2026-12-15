@@ -9,7 +9,17 @@ Police get bank statements from several banks after a cyber-fraud complaint. Tra
 - **A delay-cost curve** showing what every hour of delay costs, per case.
 - **Multi-victim apportionment**, explainable mule scores, draft notices, a BSA s.63 certificate data sheet, and a PDF case report with a hash-chained audit log.
 
-Everything runs on **synthetic data** from four fictional banks with different statement formats.
+**Real bank statements.** Statements are read by the *meaning* of their columns (date, narration, reference,
+debit/credit or amount + Dr/Cr, balance), not by hard-coded layouts, in CSV, Excel or text PDF. Unusual layouts
+are mapped once and saved. Every statement is reconciled row by row (opening + credits − debits = balance), which
+proves the read. Cross-bank links use the RRN/UTR both banks print; links matched only on amount and time are
+flagged for an officer to confirm or reject, and failed/reversed payments are netted out.
+
+**Hold amounts come only from traced money.** The mule-risk score ranks accounts for attention; it never sets a
+hold. Every lien amount traces back to specific rows in specific statement files.
+
+The demo runs on **synthetic data** from four fictional banks. Tests also cover hand-written statements in
+layouts modelled on SBI, HDFC and ICICI exports.
 
 ## Run the app on your computer
 
@@ -46,7 +56,10 @@ Cases, files and each case's audit log are saved (SQLite + one folder per case u
 ![Hold plan](docs/3_hold_plan.png)
 ![Delay cost](docs/4_delay_cost.png)
 
-## Put it online (free, Streamlit Community Cloud)
+## Put the demo online (free, Streamlit Community Cloud)
+
+> **Demo only.** Never upload real case data to Streamlit Community Cloud. For real use, deploy the API on a
+> server you control: see [Deploy for real use](#deploy-for-real-use).
 
 1. Create a free account at github.com and a new repository (private is fine), e.g. `tracehold`.
 2. Upload the contents of this folder to it (GitHub → **Add file → Upload files**, drag everything except `.venv`), then **Commit**.
@@ -56,32 +69,61 @@ Cases, files and each case's audit log are saved (SQLite + one folder per case u
 
 Free-hosting limits: the app goes to sleep after a period without visitors (the next visit wakes it in about a minute), and saved cases are wiped when the app restarts or redeploys. That is fine for a demo; persistent storage is part of Level 2.
 
-## Level 2 backend API (in progress)
+## Backend API
 
-The production version is being built as a separate backend (FastAPI) and frontend (React). **M1, the backend API, is done**; the Streamlit app above keeps working meanwhile.
+FastAPI backend: the version for real deployment. Run locally (demo mode): Windows `run_api.bat`, macOS/Linux
+`./run_api.sh`, then open http://localhost:8000/docs (click **Authorize**, sign in as `officer` / `tracehold-demo`).
 
-- **Run:** Windows `run_api.bat`, macOS/Linux `./run_api.sh`. Then open http://localhost:8000/docs to try every endpoint in the browser (click **Authorize**, sign in as `officer` / `tracehold-demo`).
-- **Accounts (demo mode):** `officer`, `officer2` (another station, cannot see officer's cases), `supervisor` (sees all cases, can add officers), `admin` (can add supervisors, deactivate users). Password `tracehold-demo` for all.
-- **Database:** SQLite by default (`data/server/`); set `DATABASE_URL` for PostgreSQL. Uploaded statements are stored byte-for-byte; every action goes into a hash-chained audit table.
-- **Production settings:** `TRACEHOLD_SECRET_KEY` (required: fixed random string), `TRACEHOLD_DEMO_MODE=0`, `TRACEHOLD_ADMIN_USER` / `TRACEHOLD_ADMIN_PASSWORD`, `TRACEHOLD_CORS_ORIGINS`, `TRACEHOLD_MAX_UPLOAD_MB`.
+- **Demo mode is off by default.** `TRACEHOLD_DEMO_MODE=1` (set by the run scripts) creates `officer`, `officer2`
+  (another station), `supervisor` (state level, sees all stations) and `admin` with the public password
+  `tracehold-demo`. Without demo mode the server refuses to start unless `TRACEHOLD_SECRET_KEY` (32+ characters)
+  is set, and demo cases are disabled.
+- **Roles.** Officers see their own cases; a supervisor with a station sees that station's cases, one without a
+  station sees all; admins manage users and statement formats but cannot read case evidence. Other people's
+  cases return 404, so a case's existence is not revealed.
+- **Sign-in.** PBKDF2-SHA256 (600k rounds), 12+ character passwords with letters and digits, lockout after
+  5 failed attempts (15 min), tokens revoked on password change or deactivation.
+- **Evidence.** Uploads are streamed with a hard size limit, Excel zip bombs are refused, parsing runs off the
+  event loop. Statements are stored byte-for-byte and never deleted: "remove" takes a file out of the analysis,
+  keeps it downloadable and logs who did it. `.gitattributes` keeps git from rewriting evidence files.
+- **Audit.** Hash-chained per case, written in the same transaction as the action, UTC timestamps, chain head
+  signed with the server key (HMAC). Each analysed version of a case is logged once (`ANALYSE`).
+- **Reports.** PDF, CSVs (protected against formula injection), draft notices and `manifest.json`: engine version,
+  settings, SHA-256 of every input and output, link decisions and the audit head, so the result can be reproduced
+  and checked.
+- **Database:** SQLite by default (`data/server/`); `DATABASE_URL` for PostgreSQL.
 
 | Area | Endpoints |
 |---|---|
 | Auth & users | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password`, `GET/POST /api/users`, `POST /api/users/{id}/deactivate` |
-| Cases | `GET/POST /api/cases`, `GET/PATCH /api/cases/{id}`, `POST /api/cases/demo`, `POST /api/cases/{id}/demo-batch2` |
-| Statements | `POST/GET /api/cases/{id}/statements`, `GET …/{file}/download`, `GET …/{file}/debits`, `DELETE …/{file}` |
-| Complaints | `GET/POST /api/cases/{id}/complaints`, `DELETE …/{complaint}` |
+| Cases | `GET/POST /api/cases`, `GET/PATCH /api/cases/{id}`, `POST /api/cases/demo`, `POST /api/cases/{id}/demo-batch2` (demo mode only) |
+| Statements | `POST/GET /api/cases/{id}/statements`, `GET …/{file}/download`, `GET …/{file}/debits`, `DELETE …/{file}` (soft) |
+| Statement formats | `POST /api/formats/preview` (read a file without adding it: recognised columns, reconciliation), `GET/POST /api/formats` |
+| Complaints | `GET/POST /api/cases/{id}/complaints`, `DELETE …/{complaint}` (soft) |
 | Analysis | `GET /api/cases/{id}/timeline`, `/evidence`, `/plan`, `/graph`, `/delay-curves`, `/detections`, `/accounts/{account}/rows` (plan views take `as_of=latest\|golden\|ISO`, `rule`, `delay`) |
+| Link review | `GET /api/cases/{id}/links?needs_review=true`, `POST /api/cases/{id}/links/decisions` (`confirmed` / `rejected` / `undo`) |
 | Reports & audit | `POST /api/cases/{id}/reports`, `GET …/reports/{rid}/{file}`, `GET …/notices/{rid}`, `GET /api/cases/{id}/audit` |
 
-Rules the API enforces: officers see only their own cases (others get 404, so a case's existence isn't revealed); a statement must parse and is rejected if the same account is already in the case; a complaint's NCRP acknowledgement number must be 14 digits; a case that isn't ready returns 409 with the reason.
+## Deploy for real use
+
+`deploy/docker-compose.yml` runs PostgreSQL, the API and an HTTPS proxy (Caddy) on one server, fully offline
+once built: a station, district or state data-centre machine.
+
+```bash
+cp deploy/.env.example deploy/.env      # set every value; never commit deploy/.env
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+```
+
+Back up the `pgdata` and `evidence` volumes. Before real case data goes in: a security audit (CERT-In empanelled
+auditor), a DPDP Act review, disk encryption on the server, legal review of the notice templates, and Alembic
+migrations once the schema settles (tables are created with `create_all` today).
 
 ## Command line
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-server.txt
 python scripts/run_demo.py      # generates data, runs both investigation rounds, writes output/
-python -m pytest -q tests backend/tests   # 27 tests: engine, PDF/Excel parsing, Streamlit app, API
+python -m pytest -q          # 43 tests: engine, real bank layouts, PDF/Excel parsing, Streamlit app, API
 ```
 
 Outputs land in `output/round1_golden_hour/` and `output/round2_full_trail/`, each containing `case_report.pdf`, CSVs, charts and `notices/`.
@@ -119,8 +161,10 @@ The protected nodal and jeweller accounts are never flagged. These results come 
 
 ```
 statements (4 bank formats; CSV, Excel, PDF)
-  -> ingest.py    format detection, parsing, row-by-row reconciliation, SHA-256, hash-chained audit log
-  -> resolve.py   cross-bank matching (ref no. / ref suffix / amount+time) -> aliases (VPA, masked a/c -> account)
+  -> ingest.py    demo formats, saved formats, or generic.py (columns by meaning, Indian dates/amounts,
+                  wrapped narrations, RRN/UTR/UPI ID/IFSC from narrations); row-by-row reconciliation, SHA-256
+  -> resolve.py   reversal netting; cross-bank matching (RRN/UTR, ref suffix, amount+time per payment mode,
+                  same day for date-only rows) with ambiguity flags and officer decisions -> aliases
   -> trace.py     time-ordered replay; FIFO, proportional, LIBR (clean-first, max claim), taint-first (min claim)
   -> detect.py    behavioural features + plain-English reasons; business/nodal guard; evaluation
   -> plan.py      liens, prospective holds, min-cost vertex cut (Edmonds-Karp), next requests, delay curve
@@ -132,6 +176,14 @@ statements (4 bank formats; CSV, Excel, PDF)
 - Every statement reconciles (opening + credits − debits = each row's balance).
 - Every row read back from PDF and Excel statements equals the true ledger row.
 - Cross-bank matching against ground truth: 100% of transfers found, 0 false pairs.
+- The generic reader (no bank-specific code) reads every demo statement exactly like the dedicated parsers and
+  gives the same 160 links and the same hold plan.
+- SBI-, HDFC- and ICICI-style statements: parse, reconcile, infer a missing opening balance, net a failed UPI
+  reversal, and link across banks by RRN even when the two banks post the payment on different days.
+- Amount-and-time-only matches with an equally good alternative are flagged for review, not guessed.
+- API: production refuses to start without a secret; demo accounts and cases exist only in demo mode; station
+  scoping; login lockout; token revocation; upload size and zip-bomb limits; soft delete keeps evidence
+  downloadable; audit tampering is detected; rejecting a link removes the hold that depended on it.
 - The app: login (wrong password rejected), demo case, second batch, documents, audit, saved case list, supervisor sees officer cases.
 - Victim money is conserved under every rule: held + cashed out + left our data = money moved (gap < ₹1).
 - Held taint never exceeds the account balance. LIBR never refills from later clean deposits.
@@ -144,12 +196,18 @@ statements (4 bank formats; CSV, Excel, PDF)
 - **The hold amount uses one selected rule (default proportional); the band shows all four.** Where the minimum is ₹0, the hold is marked as contested.
 - **The cut uses holding cost as node capacity, not money.** Routes are those observed in the statements (from suspected mules, or carrying victim money). It blocks known routes; it can't predict new ones.
 - **Notices are drafts.** Formats must be checked against the SOP's own templates and local practice.
+- **Holds rest on traced money, never on the mule score.** A low score adds a note ("verify the holder's role");
+  it does not hide an account that received victim money.
+- **The software proposes, the officer decides.** Uncertain links are listed with the evidence for them; decisions
+  are audited and recorded in every report's manifest.
 
 ## Known limits / next steps
 
-1. ~~Streamlit UI~~, ~~login + saved cases~~, ~~PDF and Excel statements~~: done.
-2. Scanned (image) PDF statements need OCR; real bank layouts need a column-mapping screen.
-3. External benchmarks (SAML-D, IBM AMLworld) for the detector.
-4. Entity resolution from name/phone when there is no matching pair (currently only via matched pairs).
-5. Statements with date-only timestamps (ordering then relies on row order and pair matching).
-6. Cross-case linking across rings (ring 2 data is generated and ready in `data/statements/ring2_all`).
+1. **Validate on real statements.** The generic reader is tested on hand-written samples of common layouts; collect
+   anonymised real exports (team members' own statements are a legal source of layouts) and add them as tests.
+2. Scanned (image) PDFs need OCR before upload. Reconciliation will flag OCR mistakes row by row.
+3. `UPI_HANDLES` in `tracehold/banks.py` lists only well-known handles: complete it from NPCI's published list.
+4. Rows with dates only: order within a day follows the row order; the tracing band does not yet cover other orders.
+5. External benchmarks (SAML-D, IBM AMLworld) for the mule-ranking helper.
+6. Alembic migrations, 2FA, encryption of stored files at application level, a React front end for the API.
+7. Integration with NCRP / CFCFRMS (I4C) exports, and a pilot with a cyber-crime cell running alongside its normal work.

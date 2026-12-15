@@ -1,0 +1,17 @@
+# Evidence files must be stored and checked out byte-for-byte: their SHA-256 is part of the
+# chain of custody. Never let git rewrite line endings in them.
+*.pdf  binary
+*.xlsx binary
+*.png  binary
+data/**   -text
+output/** -text
+
+# Source: LF in the repository and in every checkout (Windows scripts keep CRLF).
+*.py   text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.ini  text eol=lf
+*.toml text eol=lf
+*.sh   text eol=lf
+*.bat  text eol=crlf
+Dockerfile text eol=lf
