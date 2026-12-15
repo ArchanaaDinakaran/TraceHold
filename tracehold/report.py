@@ -1,17 +1,41 @@
 """Outputs: CSV/JSON tables, charts, draft notices and the PDF case report."""
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from .banks import BANKS
+from . import __version__
+from .banks import bank_name
+
+
+def md(v) -> str:
+    """A value from a bank statement, safe inside a Markdown table cell."""
+    return str(v if v is not None else "").replace("|", "/").replace("\n", " ")
+
+
+def esc(v) -> str:
+    """A value from a bank statement, safe inside a ReportLab Paragraph (which parses markup)."""
+    return escape(str(v if v is not None else ""))
+
+
+def csv_safe(df: pd.DataFrame) -> pd.DataFrame:
+    """Stop CSV formula injection: holder names and narrations come from bank statements, and a cell
+    starting with = + - @ would run as a formula when an officer opens the CSV in Excel."""
+    out = df.copy()
+    for c in out.columns:
+        if out[c].dtype == object or pd.api.types.is_string_dtype(out[c]):
+            out[c] = out[c].map(lambda v: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r")
+                                else v)
+    return out
 
 # Reference palette (dataviz skill), light mode
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
@@ -149,7 +173,7 @@ def write_notices(plan, stmts, out: Path, case_ids: list[str], officer="[Investi
     for r in plan.liens.itertuples():
         by_bank[r.bank].append(r)
     for bank, rows in by_bank.items():
-        lines = [f"# Request to mark lien on traced disputed amounts — {BANKS[bank]['name']}", "", f"> {DRAFT}", "",
+        lines = [f"# Request to mark lien on traced disputed amounts — {bank_name(bank)}", "", f"> {DRAFT}", "",
                  f"Date: {today}  |  Case refs: {', '.join(case_ids)}  |  From: {officer}", "",
                  "The amounts below were traced from the complainants' fraudulent payments using the "
                  f"**{plan.rule}** tracing rule (band across all rules shown). Please mark a lien limited to the "
@@ -157,18 +181,18 @@ def write_notices(plan, stmts, out: Path, case_ids: list[str], officer="[Investi
                  "| Account | Holder | Lien amount (₹) | Band min–max (₹) | Note |", "|---|---|---|---|---|"]
         for r in rows:
             note = "Business/nodal account — amount-only, do not debit-freeze" if r.business_guard else ""
-            lines.append(f"| {r.account} | {r.holder} | {r.hold_amount:,.2f} | {r.band_min:,.2f}–{r.band_max:,.2f} | {note} |")
+            lines.append(f"| {r.account} | {md(r.holder)} | {r.hold_amount:,.2f} | {r.band_min:,.2f}–{r.band_max:,.2f} | {note} |")
         lines += ["", "Transaction-level trail: TraceHold case report (hold plan and money-flow sections) and hold_plan.csv."]
         (out / f"lien_request_{bank}.md").write_text("\n".join(lines), encoding="utf-8")
 
     if len(plan.next_requests):
         lines = ["# Requests for statements / KYC (s.94 BNSS)", "", f"> {DRAFT}", "",
-                 "Priority order = victim money sent to the account. Bank inferred from the UPI handle or account prefix.", ""]
+                 "Priority order = victim money sent to the account. Bank inferred from the IFSC or UPI handle.", ""]
         for i, r in enumerate(plan.next_requests.itertuples(), 1):
-            bank = BANKS.get(r.bank, {}).get("name", "Bank to be identified (via NPCI / payment app)")
+            bank = bank_name(r.bank, "Bank to be identified (via NPCI / payment app)")
             lines += [f"## {i}. {r.identifier} — {bank}",
                       f"- Victim money received: ₹{r.victim_money_sent:,.2f} (band ₹{r.band_min:,.2f}–₹{r.band_max:,.2f})",
-                      f"- Received from: {r.from_accounts}", f"- Request: {r.request}", ""]
+                      f"- Received from: {md(r.from_accounts)}", f"- Request: {r.request}", ""]
         (out / "s94_statement_requests.md").write_text("\n".join(lines), encoding="utf-8")
 
     tot = plan.liens.hold_amount.sum() if len(plan.liens) else 0
@@ -189,7 +213,7 @@ def write_notices(plan, stmts, out: Path, case_ids: list[str], officer="[Investi
             "Both parts must state the hash value and algorithm (SHA-256 used here).", "",
             "| # | File | Bank | Account | SHA-256 |", "|---|---|---|---|---|"]
     for i, s in enumerate(stmts.values(), 1):
-        cert.append(f"| {i} | {Path(s.path).name} | {BANKS[s.bank]['name']} | {s.account} | `{s.sha256}` |")
+        cert.append(f"| {i} | {Path(s.path).name} | {bank_name(s.bank)} | {s.account} | `{s.sha256}` |")
     (out / "bsa63_certificate_datasheet.md").write_text("\n".join(cert), encoding="utf-8")
 
 
@@ -259,7 +283,7 @@ def pdf_report(plan, det, stmts, audit, out: Path, charts: dict, case_ids: list[
     el += [Paragraph("Hold plan (lien on traced amount, ranked by expected recovery)", H2)]
     data = [["#", "Account", "Holder", "Layer", "Lien", "Band min–max", "Risk", "P(still there)", "Action"]]
     for r in plan.liens.head(20).itertuples():
-        data.append([r.priority, r.account, Paragraph(str(r.holder), C), r.layer or "", money(r.hold_amount),
+        data.append([r.priority, r.account, Paragraph(esc(r.holder), C), r.layer or "", money(r.hold_amount),
                      f"{money(r.band_min)}–{money(r.band_max)}", "Protected" if r.business_guard else r.risk,
                      f"{r.p_still_there:.2f}", Paragraph(r.action, C)])
     el.append(table(data, [6 * mm, 22 * mm, 24 * mm, 11 * mm, 17 * mm, 26 * mm, 14 * mm, 13 * mm, 47 * mm]))
@@ -272,7 +296,7 @@ def pdf_report(plan, det, stmts, audit, out: Path, charts: dict, case_ids: list[
         el += [Paragraph("Prospective holds (victim money already passed through)", H2)]
         data = [["Account", "Holder", "Layer", "Received", "Still held", "Shortfall", "Note"]]
         for r in plan.prospective.head(12).itertuples():
-            data.append([r.account, Paragraph(r.holder, C), r.layer, money(r.victim_money_received),
+            data.append([r.account, Paragraph(esc(r.holder), C), r.layer, money(r.victim_money_received),
                          money(r.still_held), money(r.shortfall), Paragraph(r.note, C)])
         el.append(table(data, [22 * mm, 26 * mm, 10 * mm, 20 * mm, 18 * mm, 20 * mm, 64 * mm]))
     el += [PageBreak(), Paragraph("Money flow", H2), Image(str(charts["flow"]), width=180 * mm, height=101 * mm)]
@@ -280,7 +304,7 @@ def pdf_report(plan, det, stmts, audit, out: Path, charts: dict, case_ids: list[
         el += [Paragraph("Next statements to request (where the trail leaves our data)", H2)]
         data = [["Identifier", "Bank", "Victim money sent", "From accounts"]]
         for r in plan.next_requests.itertuples():
-            data.append([r.identifier, BANKS.get(r.bank, {}).get("name", "?"), money(r.victim_money_sent),
+            data.append([r.identifier, bank_name(r.bank, "?"), money(r.victim_money_sent),
                          Paragraph(r.from_accounts, C)])
         el.append(table(data, [55 * mm, 28 * mm, 28 * mm, 69 * mm]))
     el += [Paragraph("Multi-victim apportionment (pro rata by traced contribution)", H2)]
@@ -293,8 +317,8 @@ def pdf_report(plan, det, stmts, audit, out: Path, charts: dict, case_ids: list[
     for r in det.sort_values("score", ascending=False).itertuples():
         if r.score < 3 and not r.business_guard:
             continue
-        data.append([r.account, Paragraph(str(r.holder), C), r.score, "Protected" if r.business_guard else r.risk,
-                     Paragraph(r.reasons, C)])
+        data.append([r.account, Paragraph(esc(r.holder), C), r.score, "Protected" if r.business_guard else r.risk,
+                     Paragraph(esc(r.reasons), C)])
     el.append(table(data, [22 * mm, 28 * mm, 10 * mm, 15 * mm, 105 * mm]))
     if eval_metrics:
         el += [Paragraph("Detector evaluation (synthetic ground truth, all accounts)", H2)]
@@ -322,14 +346,15 @@ def pdf_report(plan, det, stmts, audit, out: Path, charts: dict, case_ids: list[
     doc.build(el)
 
 
-def write_all(plan, det, stmts, audit, out_dir: Path, case_meta: dict, eval_metrics: dict | None = None):
+def write_all(plan, det, stmts, audit, out_dir: Path, case_meta: dict, eval_metrics: dict | None = None,
+              manifest_extra: dict | None = None):
     out_dir.mkdir(parents=True, exist_ok=True)
-    plan.liens.to_csv(out_dir / "hold_plan.csv", index=False)
-    plan.prospective.to_csv(out_dir / "prospective_holds.csv", index=False)
-    plan.next_requests.to_csv(out_dir / "next_requests.csv", index=False)
+    csv_safe(plan.liens).to_csv(out_dir / "hold_plan.csv", index=False)
+    csv_safe(plan.prospective).to_csv(out_dir / "prospective_holds.csv", index=False)
+    csv_safe(plan.next_requests).to_csv(out_dir / "next_requests.csv", index=False)
     plan.curve.to_csv(out_dir / "delay_curve.csv", index=False)
-    plan.apportionment.to_csv(out_dir / "apportionment.csv", index=False)
-    det.to_csv(out_dir / "mule_scores.csv", index=False)
+    csv_safe(plan.apportionment).to_csv(out_dir / "apportionment.csv", index=False)
+    csv_safe(det).to_csv(out_dir / "mule_scores.csv", index=False)
     (out_dir / "min_cut.json").write_text(json.dumps(plan.cut, indent=2, default=str), encoding="utf-8")
     (out_dir / "summary.json").write_text(json.dumps(plan.summary, indent=2, default=str), encoding="utf-8")
     charts = {"delay": out_dir / "delay_curve.png", "flow": out_dir / "money_flow.png"}
@@ -339,4 +364,25 @@ def write_all(plan, det, stmts, audit, out_dir: Path, case_meta: dict, eval_metr
     case_ids = sorted(case_meta)
     write_notices(plan, stmts, out_dir / "notices", case_ids)
     pdf_report(plan, det, stmts, audit, out_dir / "case_report.pdf", charts, case_ids, eval_metrics)
+    write_manifest(plan, stmts, audit, out_dir, manifest_extra or {})
     return out_dir
+
+
+def write_manifest(plan, stmts, audit, out_dir: Path, extra: dict):
+    """Everything needed to reproduce this report and check it was not altered: engine version,
+    settings, the SHA-256 of every input statement, the audit-chain head, and the SHA-256 of every
+    output file. Re-running the same engine on the same inputs must give the same hold plan."""
+    ok, n = audit.verify()
+    entries = audit.entries()
+    m = {"engine": "tracehold", "engine_version": __version__,
+         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+         "settings": {"rule": plan.rule, "as_of": plan.summary["as_of"],
+                      "response_delay_min": plan.summary["response_delay_min"]},
+         "inputs": [{"file": Path(s.path).name, "bank": s.bank, "account": s.account, "sha256": s.sha256,
+                     "rows": s.recon["rows"], "reconciled": s.recon["passed"], "layout": s.fmt}
+                    for s in stmts.values()],
+         "audit": {"intact": ok, "entries": n, "head_hash": entries[-1]["entry_hash"] if entries else None},
+         "summary": plan.summary, **extra}
+    m["outputs"] = {f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+                    for f in sorted(out_dir.iterdir()) if f.is_file() and f.name != "manifest.json"}
+    (out_dir / "manifest.json").write_text(json.dumps(m, indent=2, default=str), encoding="utf-8")

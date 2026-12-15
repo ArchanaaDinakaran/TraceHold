@@ -12,13 +12,23 @@ counterparties (ATM, crypto exchange, wallet) become SINK nodes.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
+import numpy as np
 import pandas as pd
 
 from .banks import BANKS, SINK_VPAS, bank_of_account, bank_of_vpa
 
+TRANSFER_MODES = ["UPI", "IMPS", "NEFT", "RTGS"]
+# Matching on amount + time alone (no reference on either side) must be tight: instant
+# payments post within seconds; NEFT/RTGS can be batched, so they get more room.
 MATCH_WINDOW_S = 180
+WINDOW_S = {"UPI": MATCH_WINDOW_S, "IMPS": MATCH_WINDOW_S, "NEFT": 6 * 3600, "RTGS": 4 * 3600}
+# When both sides carry the same reference (RRN / UTR) the match is certain even if the two
+# banks post it days apart (holidays, batches, a date-only statement).
+REF_WINDOW_S = 3 * 86400
+REVERSAL_WINDOW_S = 7 * 86400
 
 
 @dataclass
@@ -27,6 +37,20 @@ class Resolution:
     cp_node: dict = field(default_factory=dict)   # uid -> counterparty node id (for unpaired rows)
     aliases: dict = field(default_factory=dict)   # identifier -> account
     node_info: dict = field(default_factory=dict)  # node id -> display info
+
+
+def _date_only(row) -> bool:
+    v = getattr(row, "date_only", False)
+    return isinstance(v, (bool, np.bool_)) and bool(v)       # NaN (demo-format rows) counts as False
+
+
+def _window_ok(d, c, conf: float) -> bool:
+    dt = abs((c.ts - d.ts).total_seconds())
+    if conf >= 0.9:
+        return dt <= REF_WINDOW_S
+    if _date_only(d) or _date_only(c):
+        return d.ts.date() == c.ts.date()
+    return dt <= max(WINDOW_S.get(d.mode, MATCH_WINDOW_S), WINDOW_S.get(c.mode, MATCH_WINDOW_S))
 
 
 def _ref_compatible(a, b) -> tuple[bool, float]:
@@ -43,17 +67,79 @@ def _ref_compatible(a, b) -> tuple[bool, float]:
 def _ids_compatible(drow, crow) -> bool:
     """Debit row's counterparty identifiers must not contradict the credit account (and vice versa)."""
     for row, other in ((drow, crow.account), (crow, drow.account)):
-        if isinstance(row.cp_acct, str) and row.cp_acct and row.cp_acct != other:
+        strict = getattr(row, "cp_acct_strict", True)
+        strict = strict if isinstance(strict, bool) else True     # NaN: a demo-format row
+        if strict and isinstance(row.cp_acct, str) and row.cp_acct and row.cp_acct != other:
             return False
         if isinstance(row.cp_acct_last4, str) and row.cp_acct_last4 and not other.endswith(row.cp_acct_last4):
             return False
     return True
 
 
-def resolve(txns: pd.DataFrame) -> Resolution:
+def find_reversals(txns: pd.DataFrame) -> list[dict]:
+    """Failed or reversed payments: a debit followed (within 7 days, same account, same amount) by a
+    credit whose narration says REV/RETURN/REFUND/FAILED and that does not carry a different reference.
+    Both rows are left out of the money trail (the money never really moved); the statement itself is
+    untouched, so reconciliation still covers them."""
+    if not len(txns):
+        return []
+    from .generic import REVERSAL_RE
+    cre = txns[(txns.direction == "C") & txns.narration.astype(str).str.contains(REVERSAL_RE)]
+    out, used = [], set()
+    for c in cre.itertuples():
+        cands = txns[(txns.account == c.account) & (txns.direction == "D") & (txns.amount.round(2) == round(c.amount, 2))
+                     & (txns.ts <= c.ts) & ((c.ts - txns.ts).dt.total_seconds() <= REVERSAL_WINDOW_S)]
+        for d in cands.sort_values("ts", ascending=False).itertuples():
+            if d.uid in used:
+                continue
+            ok, conf = _ref_compatible(d.ref, c.ref)
+            if not ok and not (isinstance(d.ref, str) and d.ref in str(c.narration)):
+                continue
+            used.add(d.uid)
+            out.append({"debit_uid": d.uid, "credit_uid": c.uid, "account": c.account, "amount": c.amount,
+                        "debit_ts": d.ts, "credit_ts": c.ts, "narration": c.narration})
+            break
+    return out
+
+
+_NUM_RE = re.compile(r"(?<!\d)(\d{6,18})(?!\d)")
+
+
+def use_known_accounts(txns: pd.DataFrame) -> pd.DataFrame:
+    """Narration numbers in real statements are ambiguous: a 12-digit number may be an RRN or an
+    account number. Once all statements of a case are loaded we know the case's account numbers:
+    a number equal to one of them is that counterparty account, never a reference. The reference
+    is then the longest remaining number (or its trailing digits, which match by suffix)."""
+    if "cp_acct_strict" not in txns:
+        return txns
     known = set(txns.account.unique())
-    deb = txns[(txns.direction == "D") & txns["mode"].isin(["UPI", "IMPS", "NEFT"])]
-    cre = txns[(txns.direction == "C") & txns["mode"].isin(["UPI", "IMPS", "NEFT"])]
+    generic = txns.cp_acct_strict.eq(False)
+    if not generic.any():
+        return txns
+    txns = txns.copy()
+    for i in txns.index[generic]:
+        r = txns.loc[i]
+        nums = _NUM_RE.findall(str(r.narration))
+        accts = [n for n in nums if n in known and n != r.account]
+        if not accts:
+            continue
+        txns.at[i, "cp_acct"] = accts[0]
+        rest = [n for n in nums if n not in known and not (len(n) == 10 and n[0] in "6789")]
+        if r.ref in known or not isinstance(r.ref, str):
+            txns.at[i, "ref"] = max(rest, key=len) if rest else None
+    return txns
+
+
+def resolve(txns: pd.DataFrame, decisions: dict | None = None) -> Resolution:
+    """decisions: {"confirmed": {(debit_uid, credit_uid), ...}, "rejected": {...}} from officer review.
+    Rejected links are never used; confirmed links are used first, whatever the time gap."""
+    decisions = decisions or {}
+    txns = use_known_accounts(txns)
+    rejected = set(map(tuple, decisions.get("rejected", ())))
+    confirmed = set(map(tuple, decisions.get("confirmed", ())))
+    known = set(txns.account.unique())
+    deb = txns[(txns.direction == "D") & txns["mode"].isin(TRANSFER_MODES)]
+    cre = txns[(txns.direction == "C") & txns["mode"].isin(TRANSFER_MODES)]
     by_amt: dict[float, list] = {}
     for r in cre.itertuples():
         by_amt.setdefault(round(r.amount, 2), []).append(r)
@@ -61,14 +147,27 @@ def resolve(txns: pd.DataFrame) -> Resolution:
     cands = []
     for d in deb.itertuples():
         for c in by_amt.get(round(d.amount, 2), []):
-            if c.account == d.account:
-                continue
-            if abs((c.ts - d.ts).total_seconds()) > MATCH_WINDOW_S:
+            if c.account == d.account or (d.uid, c.uid) in rejected:
                 continue
             ok, conf = _ref_compatible(d.ref, c.ref)
-            if not ok or not _ids_compatible(d, c):
+            if not ok or not _ids_compatible(d, c) or not _window_ok(d, c, conf):
                 continue
             cands.append((conf, -abs((c.ts - d.ts).total_seconds()), d, c))
+    # A link is ambiguous when another candidate is just as good for the same debit or credit.
+    best_d, best_c, n_d, n_c = {}, {}, {}, {}
+    for conf, _, d, c in cands:
+        for best, n, k in ((best_d, n_d, d.uid), (best_c, n_c, c.uid)):
+            if conf > best.get(k, -1):
+                best[k], n[k] = conf, 1
+            elif conf == best[k]:
+                n[k] += 1
+    rows_by_uid = None
+    for du, cu in confirmed:
+        if rows_by_uid is None:
+            rows_by_uid = {r.uid: r for r in txns.itertuples()}
+        d, c = rows_by_uid.get(du), rows_by_uid.get(cu)
+        if d is not None and c is not None:
+            cands.append((2.0, 0, d, c))                  # officer-confirmed: always taken first
     cands.sort(key=lambda x: (x[0], x[1]), reverse=True)
     used_d, used_c, pairs = set(), set(), []
     for conf, _, d, c in cands:
@@ -76,9 +175,13 @@ def resolve(txns: pd.DataFrame) -> Resolution:
             continue
         used_d.add(d.uid)
         used_c.add(c.uid)
+        officer = conf == 2.0
+        ambiguous = not officer and (n_d.get(d.uid, 1) > 1 or n_c.get(c.uid, 1) > 1)
         pairs.append({"debit_uid": d.uid, "credit_uid": c.uid, "src": d.account, "dst": c.account,
-                      "ts": d.ts, "amount": d.amount, "confidence": conf,
-                      "method": {1.0: "ref", 0.9: "ref_suffix", 0.6: "amount_time"}[conf]})
+                      "ts": d.ts, "amount": d.amount, "confidence": 1.0 if officer else conf,
+                      "method": "officer_confirmed" if officer else
+                      {1.0: "ref", 0.9: "ref_suffix", 0.6: "amount_time"}[conf],
+                      "ambiguous": ambiguous, "needs_review": not officer and (conf < 0.9 or ambiguous)})
     pairs_df = pd.DataFrame(pairs)
 
     # Learn aliases from matched pairs.

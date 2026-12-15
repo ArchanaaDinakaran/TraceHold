@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from tracehold import store  # noqa: E402
-from tracehold.banks import BANKS  # noqa: E402
+from tracehold.banks import bank_name  # noqa: E402
 from tracehold.ingest import SUPPORTED, parse_statement  # noqa: E402
 from tracehold.pipeline import case_meta, load_case, plan_case  # noqa: E402
 from tracehold.trace import RULES  # noqa: E402
@@ -245,7 +245,7 @@ def render_evidence(case=None):
     if case is not None:
         rows = []
         for s in case.stmts.values():
-            rows.append({"File": Path(s.path).name, "Bank": BANKS[s.bank]["name"], "Account": s.account,
+            rows.append({"File": Path(s.path).name, "Bank": bank_name(s.bank), "Account": s.account,
                          "Holder": s.holder, "Role": "Victim" if s.account in case.victims else "",
                          "Rows": s.recon["rows"], "Reconciled": "✅" if s.recon["passed"] else "❌",
                          "Closing balance": s.recon["closing_balance"], "SHA-256": s.sha256})
@@ -321,7 +321,7 @@ def complaint_form():
 
 def complaint_pick(heads):
     victim = st.selectbox("Victim's account", heads, format_func=lambda h: f"{h['holder']} · {h['account']} · "
-                                                                           f"{BANKS[h['bank']]['name']}", key="victim")
+                                                                           f"{bank_name(h['bank'])}", key="victim")
     deb = victim_debits(victim["path"], victim["sha"])
     if not len(deb):
         st.caption("This statement has no outgoing payments.")
@@ -474,7 +474,7 @@ def trail_html(plan, det, victims, stmts, height=640) -> str:
             color, label, kind = {"background": "#ffffff", "border": "#52514e"}, n.split(":", 1)[-1][:22], "Not in our data"
         title = [f"{kind}: {n}"]
         if n in stmts:
-            title.append(f"Holder: {stmts[n].holder} ({BANKS[stmts[n].bank]['name']})")
+            title.append(f"Holder: {stmts[n].holder} ({bank_name(stmts[n].bank)})")
         if h:
             title.append(f"Victim money held now: ₹{h:,.0f}")
             title += [f"  {c}: ₹{v:,.0f}" for c, v in held[n].items()]
@@ -552,10 +552,10 @@ with tabs[3]:
     else:
         top = plan.liens.iloc[0]
         st.success(f"**Priority 1:** lien ₹{top.hold_amount:,.0f} in {top.holder} ({top.account}, "
-                   f"{BANKS[top.bank]['name']}). P(still there after {delay} min) = {top.p_still_there:.0%}. "
+                   f"{bank_name(top.bank)}). P(still there after {delay} min) = {top.p_still_there:.0%}. "
                    f"This one hold covers {top.cumulative_share:.0%} of the expected recovery.")
         lv = plan.liens.copy()
-        lv["bank"] = lv.bank.map(lambda b: BANKS.get(b, {}).get("name", b))
+        lv["bank"] = lv.bank.map(lambda b: bank_name(b, b))
         lv["range"] = lv.apply(lambda r: f"₹{r.band_min:,.0f} – ₹{r.band_max:,.0f}", axis=1)
         lv["who"] = lv.apply(lambda r: "Protected business" if r.business_guard else f"{r.risk} risk", axis=1)
         lv["do"] = lv.apply(lambda r: "Amount-only lien, do NOT freeze" if r.business_guard
@@ -676,7 +676,7 @@ with tabs[5]:
     st.markdown("#### Where the trail leaves our data → statements to request next (s.94 BNSS)")
     if len(plan.next_requests):
         nr = plan.next_requests.copy()
-        nr["bank"] = nr.bank.map(lambda b: BANKS.get(b, {}).get("name", "to identify"))
+        nr["bank"] = nr.bank.map(lambda b: bank_name(b, "to identify"))
         st.dataframe(nr[["identifier", "name_seen", "bank", "victim_money_sent", "first_seen", "from_accounts"]],
                      width="stretch", hide_index=True,
                      column_config={"victim_money_sent": st.column_config.NumberColumn("Victim money sent (₹)", format="localized")})

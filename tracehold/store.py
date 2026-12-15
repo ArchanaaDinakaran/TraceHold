@@ -54,6 +54,10 @@ def init():
         CREATE TABLE IF NOT EXISTS case_files (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER,
             kind TEXT, filename TEXT, stored_path TEXT, sha256 TEXT, uploaded_by TEXT, uploaded_at TEXT);
         """)
+        cols = {r["name"] for r in c.execute("PRAGMA table_info(case_files)")}
+        if "removed_at" not in cols:          # evidence is never deleted, only taken out of the analysis
+            c.execute("ALTER TABLE case_files ADD COLUMN removed_at TEXT")
+            c.execute("ALTER TABLE case_files ADD COLUMN removed_by TEXT")
 
 
 # ------------------------------------------------------------------ users
@@ -113,8 +117,8 @@ def create_case(title: str, user: dict, station: str = "", is_demo: bool = False
 
 
 def list_cases(user: dict) -> list[dict]:
-    q = ("SELECT c.*, (SELECT COUNT(*) FROM case_files f WHERE f.case_id=c.id AND f.kind='statement') n_stmt, "
-         "(SELECT COUNT(*) FROM case_files f WHERE f.case_id=c.id AND f.kind='complaint') n_comp FROM cases c")
+    q = ("SELECT c.*, (SELECT COUNT(*) FROM case_files f WHERE f.case_id=c.id AND f.kind='statement' AND f.removed_at IS NULL) n_stmt, "
+         "(SELECT COUNT(*) FROM case_files f WHERE f.case_id=c.id AND f.kind='complaint' AND f.removed_at IS NULL) n_comp FROM cases c")
     with _conn() as c:
         if user["role"] == "supervisor":
             rows = c.execute(q + " ORDER BY c.id DESC").fetchall()
@@ -148,7 +152,12 @@ def add_file(case_id: int, kind: str, filename: str, data: bytes, user: dict) ->
     """Store an uploaded file unchanged. Returns (path, added). Same bytes twice -> not added again."""
     sha = hashlib.sha256(data).hexdigest()
     with _conn() as c:
-        dup = c.execute("SELECT stored_path FROM case_files WHERE case_id=? AND sha256=?", (case_id, sha)).fetchone()
+        dup = c.execute("SELECT id, stored_path, removed_at FROM case_files WHERE case_id=? AND sha256=?",
+                        (case_id, sha)).fetchone()
+        if dup and dup["removed_at"]:          # the same evidence added back: restore it
+            c.execute("UPDATE case_files SET removed_at=NULL, removed_by=NULL WHERE id=?", (dup["id"],))
+            audit(case_id).append("RESTORE_FILE", {"file": filename, "sha256": sha}, user["username"])
+            return Path(dup["stored_path"]), True
         if dup:
             return Path(dup["stored_path"]), False
     sub = "statements" if kind == "statement" else "complaints"
@@ -169,14 +178,16 @@ def remove_file(case_id: int, file_id: int, user: dict):
         r = c.execute("SELECT * FROM case_files WHERE id=? AND case_id=?", (file_id, case_id)).fetchone()
         if not r:
             return
-        c.execute("DELETE FROM case_files WHERE id=?", (file_id,))
-    Path(r["stored_path"]).unlink(missing_ok=True)
-    audit(case_id).append("REMOVE_FILE", {"file": r["filename"], "sha256": r["sha256"]}, user["username"])
+        # Soft delete: the original bytes stay on disk (chain of custody); the file just leaves the analysis.
+        c.execute("UPDATE case_files SET removed_at=?, removed_by=? WHERE id=?", (_now(), user["username"], file_id))
+    audit(case_id).append("REMOVE_FILE", {"file": r["filename"], "sha256": r["sha256"], "kept_on_disk": True},
+                          user["username"])
 
 
 def files(case_id: int, kind: str) -> list[dict]:
     with _conn() as c:
-        rows = c.execute("SELECT * FROM case_files WHERE case_id=? AND kind=? ORDER BY id", (case_id, kind)).fetchall()
+        rows = c.execute("SELECT * FROM case_files WHERE case_id=? AND kind=? AND removed_at IS NULL ORDER BY id",
+                         (case_id, kind)).fetchall()
     return [dict(r) for r in rows]
 
 
