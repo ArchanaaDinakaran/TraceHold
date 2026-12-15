@@ -1,0 +1,16 @@
+# HTTPS in front of the API. `tls internal` uses Caddy's own local certificate authority, which
+# works on an offline network: install Caddy's root certificate on officers' machines once
+# (docker compose exec proxy cat /data/caddy/pki/authorities/local/root.crt). With a real
+# domain and internet access, remove `tls internal` to get a public certificate automatically.
+{$TRACEHOLD_HOSTNAME} {
+	tls internal
+	encode gzip
+	request_body {
+		max_size 60MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy api:8000
+}
