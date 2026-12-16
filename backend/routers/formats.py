@@ -100,3 +100,14 @@ async def preview(file: UploadFile = File(...), user: User = Depends(staff), db:
         p = Path(d) / f"preview{suffix}"
         p.write_bytes(data)
         return await run_in_threadpool(_preview, p, formats)
+
+
+settings_router = APIRouter(prefix="/api/settings", tags=["settings"])
+
+
+@settings_router.get("")
+def list_settings(user: User = Depends(staff)):
+    """Every threshold the analysis uses, its current value and the reason for it (read-only;
+    a deployment changes values through TRACEHOLD_CONFIG, so changes are reviewed, not clicked)."""
+    from tracehold import settings
+    return clean({"settings": settings.table(), "reference_files": ["banks_india", "cashout_counterparties"]})

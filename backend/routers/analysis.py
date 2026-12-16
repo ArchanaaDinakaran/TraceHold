@@ -1,6 +1,6 @@
 """Analysis views of a case: evidence, timeline, hold plan, money-trail graph, delay curves, mule scores,
 link review, reports and the audit log. Query parameters shared by the plan views:
-  as_of  = 'latest' (default) | 'golden' (first complaint + 30 min) | ISO date-time
+  as_of  = 'latest' (default) | 'golden' (first complaint + settings timeline.golden_hour_min, default 30 min) | ISO date-time
   rule   = proportional (default) | fifo | libr | taint_first
   delay  = minutes until the bank places the hold (default 60)
 """

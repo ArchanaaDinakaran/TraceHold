@@ -78,8 +78,11 @@ def roles_of(row) -> dict:
     return out
 
 
-def find_header(lines: list[list], fmt: dict | None = None, max_scan: int = 400) -> tuple[int, dict]:
+def find_header(lines: list[list], fmt: dict | None = None, max_scan: int | None = None) -> tuple[int, dict]:
     """Return (header row index, {role: column index})."""
+    if max_scan is None:
+        from . import settings
+        max_scan = settings.get()["ingest"]["header_scan_rows"]
     for i, row in enumerate(lines[:max_scan] if fmt is None else lines):
         cells = [_norm(c) for c in row]
         if fmt:

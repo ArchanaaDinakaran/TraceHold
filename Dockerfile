@@ -12,6 +12,7 @@ RUN pip install -r requirements-server.txt "psycopg[binary]>=3.2" \
 
 COPY tracehold/ tracehold/
 COPY backend/ backend/
+COPY alembic.ini ./
 COPY data/complaints/ data/complaints/
 COPY data/statements/ data/statements/
 COPY data/ground_truth/ data/ground_truth/

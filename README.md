@@ -21,6 +21,12 @@ hold. Every lien amount traces back to specific rows in specific statement files
 The demo runs on **synthetic data** from four fictional banks. Tests also cover hand-written statements in
 layouts modelled on SBI, HDFC and ICICI exports.
 
+## Demo video and project report
+
+- `docs/demo/TraceHold_demo.mp4`: narrated walkthrough (6.5 min, burned-in subtitles; `.srt` alongside).
+  Rebuild it with the scripts in `video/`.
+- `docs/TraceHold_report.pdf`: technical project report with the PS-06 compliance assessment.
+
 ## Run the app on your computer
 
 **Windows:** install Python 3.12 or 3.13 (tick "Add python.exe to PATH"), then double-click `run.bat`. The first run installs dependencies (a few minutes); after that it opens http://localhost:8501.
@@ -115,15 +121,24 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
 Back up the `pgdata` and `evidence` volumes. Before real case data goes in: a security audit (CERT-In empanelled
-auditor), a DPDP Act review, disk encryption on the server, legal review of the notice templates, and Alembic
-migrations once the schema settles (tables are created with `create_all` today).
+auditor), a DPDP Act review, disk encryption on the server, and legal review of the notice templates.
+
+- **Schema migrations:** the server applies Alembic migrations (`backend/migrations/`) at start-up, so upgrading
+  keeps existing data. A database created before migrations existed is recognised and upgraded in place.
+  To run them by hand: `alembic upgrade head`.
+- **Two-factor sign-in:** any user can turn on an authenticator-app code (`POST /api/auth/2fa/setup`, then
+  `/api/auth/2fa/enable`). Set `TRACEHOLD_REQUIRE_2FA=supervisor,admin` to make it mandatory for those roles;
+  until they enrol, their session can only reach their own account pages. Codes are RFC 6238 TOTP, checked with
+  a one-step clock tolerance, and a used code cannot be replayed. An admin can reset a lost phone.
+- **Every threshold has a reason:** `docs/SETTINGS.md` (generated from `tracehold/settings.py`) lists each value,
+  why it has that value, and whether it comes from law, payment-system behaviour, or judgement to recalibrate.
 
 ## Command line
 
 ```bash
 pip install -r requirements-server.txt
 python scripts/run_demo.py      # generates data, runs both investigation rounds, writes output/
-python -m pytest -q          # 43 tests: engine, real bank layouts, PDF/Excel parsing, Streamlit app, API
+python -m pytest -q          # engine, real bank layouts, Goa replica, settings, PDF/Excel parsing, app, API, 2FA
 ```
 
 Outputs land in `output/round1_golden_hour/` and `output/round2_full_trail/`, each containing `case_report.pdf`, CSVs, charts and `notices/`.
@@ -206,8 +221,9 @@ statements (4 bank formats; CSV, Excel, PDF)
 1. **Validate on real statements.** The generic reader is tested on hand-written samples of common layouts; collect
    anonymised real exports (team members' own statements are a legal source of layouts) and add them as tests.
 2. Scanned (image) PDFs need OCR before upload. Reconciliation will flag OCR mistakes row by row.
-3. `UPI_HANDLES` in `tracehold/banks.py` lists only well-known handles: complete it from NPCI's published list.
+3. `tracehold/reference/banks_india.json` lists only well-known UPI handles: complete it from NPCI's published
+   list (NPCI's page renders in the browser only, so it could not be read automatically).
 4. Rows with dates only: order within a day follows the row order; the tracing band does not yet cover other orders.
 5. External benchmarks (SAML-D, IBM AMLworld) for the mule-ranking helper.
-6. Alembic migrations, 2FA, encryption of stored files at application level, a React front end for the API.
+6. Encryption of stored files at application level, a React front end for the API.
 7. Integration with NCRP / CFCFRMS (I4C) exports, and a pilot with a cyber-crime cell running alongside its normal work.

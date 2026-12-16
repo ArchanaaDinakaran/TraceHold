@@ -1,0 +1,39 @@
+Palar Bank - Statement of Account
+Account Number,630329780614
+Account Holder,MURUGAN MENON
+Account Open Date,12/10/2026
+Statement Period,12/10/2026 to 30/10/2026
+Opening Balance,0.00
+
+Transaction Date,Particulars,Amount,Dr/Cr,Balance
+2026-10-13 21:21:14,TRF/UPI/451187/joseph.nair3@okpay,"2,000.00",Cr,"2,000.00 Cr"
+2026-10-14 07:51:35,TRF/UPI/960389/sowmya.iyer544@kaveri,900.00,Dr,"1,100.00 Cr"
+2026-10-14 07:52:33,TRF/UPI/514689/naveen.raman556@tamira,"1,100.00",Dr,0.00 Cr
+2026-10-19 18:12:43,TRF/UPI/066735/revathi.pandia336@tamira,"14,000.00",Cr,"14,000.00 Cr"
+2026-10-20 00:51:28,TRF/UPI/780860/sowmya.iyer544@kaveri,"13,800.00",Dr,200.00 Cr
+2026-10-20 19:44:30,TRF/UPI/794867/ganesh.kumar9@vaigai,"4,000.00",Cr,"4,200.00 Cr"
+2026-10-20 20:22:55,TRF/UPI/537632/ganesh.kumar9@vaigai,"4,000.00",Cr,"8,200.00 Cr"
+2026-10-20 23:22:48,TRF/UPI/925927/saravanan.nair403@palar,"3,900.00",Dr,"4,300.00 Cr"
+2026-10-20 23:23:56,TRF/UPI/190918/deepa.pandian745@kaveri,"3,900.00",Dr,400.00 Cr
+2026-10-21 19:34:59,TRF/UPI/063287/sneha.raman134@palar,"11,000.00",Cr,"11,400.00 Cr"
+2026-10-21 20:17:44,TRF/UPI/472024/ganesh.kumar9@vaigai,"20,000.00",Cr,"31,400.00 Cr"
+2026-10-22 07:58:45,TRF/UPI/553906/keerthi.nair454@vaigai,"10,000.00",Cr,"41,400.00 Cr"
+2026-10-22 12:39:21,TRF/UPI/802999/prakash.pillai542@palar,"40,000.00",Dr,"1,400.00 Cr"
+2026-10-22 13:40:26,TRF/UPI/578798/gayathri.iyer444@vaigai,"15,814.10",Cr,"17,214.10 Cr"
+2026-10-22 21:39:13,TRF/UPI/448802/gayathri.babu841@kaveri,"50,000.00",Cr,"67,214.10 Cr"
+2026-10-23 00:16:53,TRF/UPI/246837/revathi.pandia366@vaigai,"45,860.11",Dr,"21,353.99 Cr"
+2026-10-23 00:20:46,TRF/UPI/122231/revathi.pandia366@vaigai,"19,139.89",Dr,"2,214.10 Cr"
+2026-10-25 00:16:47,TRF/UPI/005400/gayathri.babu841@kaveri,"40,000.00",Cr,"42,214.10 Cr"
+2026-10-25 04:08:22,TRF/UPI/255208/gayathri.babu841@kaveri,"17,000.00",Cr,"59,214.10 Cr"
+2026-10-25 10:57:47,TRF/UPI/574430/saravanan.nair403@palar,"45,908.12",Dr,"13,305.98 Cr"
+2026-10-25 10:59:30,TRF/UPI/711228/saravanan.nair403@palar,"10,091.88",Dr,"3,214.10 Cr"
+2026-10-25 17:19:43,TRF/UPI/349202/keerthi.nair454@vaigai,"11,000.00",Cr,"14,214.10 Cr"
+2026-10-26 00:13:16,TRF/UPI/184187/revathi.sundar813@vaigai,"6,400.00",Dr,"7,814.10 Cr"
+2026-10-26 00:15:57,TRF/UPI/682094/naveen.pillai925@palar,"4,500.00",Dr,"3,314.10 Cr"
+2026-10-26 09:30:56,TRF/UPI/331235/revathi.pandia336@tamira,"21,000.00",Cr,"24,314.10 Cr"
+2026-10-26 10:46:10,TRF/UPI/194155/ganesh.kumar9@vaigai,"9,000.00",Cr,"33,314.10 Cr"
+2026-10-26 20:23:28,TRF/UPI/903908/prakash.pillai542@palar,"9,000.00",Dr,"24,314.10 Cr"
+2026-10-26 20:25:42,TRF/UPI/730185/revathi.pandia366@vaigai,"20,000.00",Dr,"4,314.10 Cr"
+2026-10-27 10:47:36,TRF/UPI/971226/nandhini.pandi257@palar,"35,000.00",Cr,"39,314.10 Cr"
+2026-10-27 11:33:34,TRF/UPI/924030/sneha.raman134@palar,"10,000.00",Cr,"49,314.10 Cr"
+2026-10-27 21:31:21,TRF/UPI/204143/imran.nataraja111@tamira,"45,000.00",Dr,"4,314.10 Cr"

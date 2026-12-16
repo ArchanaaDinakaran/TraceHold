@@ -15,3 +15,5 @@ output/** -text
 *.sh   text eol=lf
 *.bat  text eol=crlf
 Dockerfile text eol=lf
+*.mp4  binary
+*.srt  text eol=lf

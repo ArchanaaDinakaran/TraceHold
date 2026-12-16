@@ -2,13 +2,16 @@
 and role- and station-based access rules."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import re
 import secrets
+import struct
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -69,15 +72,50 @@ def create_user(db: Session, username: str, full_name: str, role: str, password:
     return u
 
 
-def create_token(user: User) -> str:
+# ------------------------------------------------------------------ two-factor sign-in (RFC 6238 TOTP)
+TOTP_PERIOD, TOTP_DIGITS = 30, 6
+
+
+def totp_new_secret() -> str:
+    return base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+
+
+def totp_code(secret: str, step: int) -> str:
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+    h = hmac.new(key, struct.pack(">Q", step), hashlib.sha1).digest()
+    o = h[-1] & 0x0F
+    return f"{(struct.unpack('>I', h[o:o + 4])[0] & 0x7FFFFFFF) % 10 ** TOTP_DIGITS:0{TOTP_DIGITS}d}"
+
+
+def totp_verify(secret: str, code: str, last_step: int | None, now: float | None = None) -> int | None:
+    """Accept the current code or one step either side (clock drift). Returns the step used, or None.
+    A step at or before `last_step` is refused, so an intercepted code cannot be replayed."""
+    code = (code or "").strip().replace(" ", "")
+    if not code.isdigit() or len(code) != TOTP_DIGITS:
+        return None
+    step = int((time.time() if now is None else now) // TOTP_PERIOD)
+    for s in (step - 1, step, step + 1):
+        if last_step is not None and s <= last_step:
+            continue
+        if hmac.compare_digest(totp_code(secret, s), code):
+            return s
+    return None
+
+
+def totp_uri(secret: str, username: str) -> str:
+    return (f"otpauth://totp/TraceHold:{quote(username)}?secret={secret}&issuer=TraceHold"
+            f"&digits={TOTP_DIGITS}&period={TOTP_PERIOD}")
+
+
+def create_token(user: User, mfa: bool = False) -> str:
     s = get_settings()
-    payload = {"sub": user.username, "role": user.role, "tv": user.token_version or 0,
+    payload = {"sub": user.username, "role": user.role, "tv": user.token_version or 0, "mfa": bool(mfa),
                "iat": datetime.now(timezone.utc),
                "exp": datetime.now(timezone.utc) + timedelta(minutes=s.token_minutes)}
     return jwt.encode(payload, s.secret_key, algorithm="HS256")
 
 
-def current_user(token: str = Depends(oauth2), db: Session = Depends(get_db)) -> User:
+def _token_user(token: str, db: Session) -> tuple[User, dict]:
     unauthorized = HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in or session expired.",
                                  headers={"WWW-Authenticate": "Bearer"})
     try:
@@ -87,6 +125,19 @@ def current_user(token: str = Depends(oauth2), db: Session = Depends(get_db)) ->
     user = db.scalar(select(User).where(User.username == payload.get("sub")))
     if not user or not user.active or payload.get("tv", 0) != (user.token_version or 0):
         raise unauthorized
+    return user, payload
+
+
+def signed_in_user(token: str = Depends(oauth2), db: Session = Depends(get_db)) -> User:
+    """Any valid session, even one still waiting for two-factor enrolment (account pages only)."""
+    return _token_user(token, db)[0]
+
+
+def current_user(token: str = Depends(oauth2), db: Session = Depends(get_db)) -> User:
+    user, payload = _token_user(token, db)
+    if user.role in get_settings().require_2fa_roles and not payload.get("mfa"):
+        raise HTTPException(403, "Two-factor sign-in is required for your role. Set it up with "
+                                 "POST /api/auth/2fa/setup, then sign in again with your code.")
     return user
 
 

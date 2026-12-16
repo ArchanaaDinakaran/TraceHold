@@ -20,7 +20,7 @@ import streamlit.components.v1 as components
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from tracehold import store  # noqa: E402
+from tracehold import settings, store  # noqa: E402
 from tracehold.banks import bank_name  # noqa: E402
 from tracehold.ingest import SUPPORTED, parse_statement  # noqa: E402
 from tracehold.pipeline import case_meta, load_case, plan_case  # noqa: E402
@@ -387,11 +387,11 @@ events = case.events
 seed_ts = sorted(e.ts for e in events.itertuples() if e.debit_uid in case.seeds)
 t_first, t_last = seed_ts[0].to_pydatetime(), events.ts.max().to_pydatetime()
 complaint_ts = min(datetime.fromisoformat(c["complaint_ts"]) for c in case.complaints)
-golden = min(t_last, max(t_first, complaint_ts + timedelta(minutes=30)))
+golden = min(t_last, max(t_first, complaint_ts + timedelta(minutes=settings.get()["timeline"]["golden_hour_min"])))
 
 with st.sidebar.expander("Analysis settings", expanded=True):
     rule = st.selectbox("Tracing rule", RULES, index=RULES.index("proportional"), format_func=RULE_LABELS.get)
-    delay = st.slider("Bank response delay (minutes)", 10, 360, 60, 10,
+    delay = st.slider("Bank response delay (minutes)", 10, 360, int(settings.get()["plan"]["response_delay_min"]), 10,
                       help="Time from now until the bank actually places the hold.")
     if "as_of" not in st.session_state or not (t_first <= st.session_state.as_of <= t_last):
         st.session_state.as_of = t_last if st.session_state.get("as_of_mode") == "end" else golden
@@ -541,9 +541,11 @@ with tabs[2]:
     if acct in case.stmts:
         tx = case.txns[case.txns.account == acct][["ts", "direction", "amount", "balance", "mode", "narration"]]
         st.dataframe(tx, width="stretch", hide_index=True, height=300)
-    st.caption("Score: account age, pass-through, dwell time, fan-in/out, structuring under ₹50,000, cash-out share, "
-               "time-ordered loops. Score ≥5 = HIGH. Businesses with many long-standing customers and nodal/pool "
-               "accounts are protected: amount-only holds, never freezes.")
+    _T = settings.get()["detect"]
+    st.caption(f"Score: account age, pass-through, dwell time, fan-in/out, structuring under ₹{_T['structuring_high']:,}, "
+               f"cash-out share, time-ordered loops. Score ≥{_T['high_score']} = HIGH. Businesses with many long-standing "
+               "customers and nodal/pool accounts are protected: amount-only holds, never freezes. "
+               "Every threshold and its reason: docs/SETTINGS.md.")
 
 # ------------------------------------------------------------------ 4 · hold plan
 with tabs[3]:
@@ -596,8 +598,11 @@ with tabs[3]:
                                         "Risk": d["risk"].title(),
                                         "Holds victim money now": "Yes" if d["holds_money_now"] else "No"}
                                        for d in cut["detail"]]), width="stretch", hide_index=True)
-            st.caption("Worked out as a minimum cut: each account costs 1 if high-risk, 2 if medium or unknown, and "
-                       "1000 if it is a protected business, so innocent businesses are never picked.")
+            _P = settings.get()["plan"]
+            st.caption(f"Worked out as a minimum cut: each account costs {_P['cost_high_risk']:g} if high-risk, "
+                       f"{_P['cost_medium_risk']:g} if medium, {_P['cost_unknown_external']:g} if unknown, "
+                       f"{_P['cost_low_risk']:g} if low-risk and {_P['cost_guarded']:g} if it is a protected business, "
+                       "so innocent businesses are never picked.")
         else:
             st.info(cut.get("note", "No cut needed."))
     with c2:
@@ -658,7 +663,28 @@ with tabs[4]:
         x="hours_after_first_fraud:Q", y="recoverable_pct:Q", color=alt.Color("case_id:N", scale=color, legend=None),
         tooltip=[alt.Tooltip("case_id:N", title="Complaint registered"),
                  alt.Tooltip("hours_after_first_fraud:Q", title="Hours after fraud")])
-    st.altair_chart((lines + rule_line + pts + labels + cmarks).properties(height=420), width="stretch")
+    if len(cases) <= 8:
+        chart = lines + rule_line + pts + labels + cmarks
+    else:
+        # Many complaints: individual lines become a faint background and one loss-weighted line shows the
+        # whole case: if every complaint were acted on h hours after its own first payment, what share is saved.
+        wide = cv.pivot_table(index="hours_after_first_fraud", columns="case_id", values="recoverable_rs").sort_index().ffill()
+        loss = cv.groupby("case_id").loss.first()
+        agg = pd.DataFrame({"hours_after_first_fraud": wide.index,
+                            "recoverable_pct": (100 * wide.sum(axis=1) / loss[wide.columns].sum()).round(1).values})
+        faint = base.mark_line(strokeWidth=1, opacity=0.25, interpolate="step-after").encode(
+            color=alt.Color("case_id:N", scale=color, legend=None))
+        total = alt.Chart(agg).mark_line(strokeWidth=4, color="#0b0b0b", interpolate="step-after").encode(
+            x="hours_after_first_fraud:Q", y="recoverable_pct:Q",
+            tooltip=[alt.Tooltip("hours_after_first_fraud:Q", title="Hours"),
+                     alt.Tooltip("recoverable_pct:Q", title="% of all victims' loss recoverable")])
+        end = agg.tail(1).assign(label=lambda d: "All complaints  " + d.recoverable_pct.round(0).astype(int).astype(str) + "%")
+        tl = alt.Chart(end).mark_text(align="left", dx=6, fontSize=13, fontWeight="bold").encode(
+            x="hours_after_first_fraud:Q", y="recoverable_pct:Q", text="label:N")
+        chart = faint + total + tl + cmarks
+        st.caption(f"{len(cases)} complaints: thin lines are single complaints, the bold line is all victims' "
+                   "money together, as if each complaint were acted on that many hours after its first payment.")
+    st.altair_chart(chart.properties(height=420), width="stretch")
     st.caption("◆ = complaint registered. Recoverable = not yet cashed out and not yet moved beyond the analysed "
                "statements. Hover for exact values.")
     summ = []

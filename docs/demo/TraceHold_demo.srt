@@ -1,0 +1,397 @@
+1
+00:00:00,600 --> 00:00:04,292
+Meet TraceHold! It follows stolen
+money through mule accounts,
+
+2
+00:00:04,312 --> 00:00:07,646
+and tells the police exactly where to place holds first.
+
+3
+00:00:08,016 --> 00:00:13,191
+Here's the problem. In Indian cyber fraud,
+a victim's money is split across layers of
+
+4
+00:00:13,211 --> 00:00:18,264
+rented bank accounts within minutes, then
+pulled out as cash or turned into crypto.
+
+5
+00:00:18,634 --> 00:00:21,826
+And every hour of delay?
+That's money that may never come back.
+
+6
+00:00:22,196 --> 00:00:27,682
+So TraceHold takes the bank statements police
+already collect, and turns them into a trail,
+
+7
+00:00:27,702 --> 00:00:32,158
+a ranked hold plan, and the next requests
+to send. Let's see it in action!
+
+8
+00:00:33,144 --> 00:00:36,552
+First things first: TraceHold runs on a police server,
+
+9
+00:00:36,572 --> 00:00:40,170
+completely offline. No case
+data ever leaves the station!
+
+10
+00:00:40,540 --> 00:00:46,503
+Under the hood, the engine is pure Python.
+A FastAPI backend serves it as a REST API,
+
+11
+00:00:46,523 --> 00:00:51,079
+and this Streamlit screen is what
+the investigator actually uses.
+
+12
+00:00:51,449 --> 00:00:57,072
+Sign-in is role based. Officers work their own
+cases, supervisors see their whole station,
+
+13
+00:00:57,092 --> 00:01:01,211
+and administrators manage users,
+but they can't read the evidence.
+
+14
+00:01:01,581 --> 00:01:07,581
+Passwords are hashed with PBKDF2 at six
+hundred thousand rounds. Too many wrong tries?
+
+15
+00:01:07,601 --> 00:01:13,042
+The account locks. And supervisors and
+admins need a second factor on the API.
+
+16
+00:01:14,016 --> 00:01:18,309
+Now, here's our case: a replica of
+the Candolim banker-panel network,
+
+17
+00:01:18,329 --> 00:01:20,622
+reported in August twenty twenty-six.
+
+18
+00:01:20,992 --> 00:01:24,993
+It's rebuilt from public reporting
+as synthetic data: forty complaints,
+
+19
+00:01:25,013 --> 00:01:28,561
+and a hundred bank statements
+from the first round of requests.
+
+20
+00:01:28,931 --> 00:01:32,302
+And the best part? The replica
+comes with a full answer key,
+
+21
+00:01:32,322 --> 00:01:35,468
+so we can measure exactly how much TraceHold gets right!
+
+22
+00:01:36,435 --> 00:01:40,436
+Let's start with the evidence.
+Statements come in as CSV,
+
+23
+00:01:40,456 --> 00:01:43,963
+Excel and PDF, and every bank uses its own layout.
+
+24
+00:01:44,333 --> 00:01:48,664
+But nothing here is hard-coded per
+bank! The reader recognises columns
+
+25
+00:01:48,684 --> 00:01:53,140
+by their meaning: date, narration,
+reference, debit, credit and balance.
+
+26
+00:01:53,510 --> 00:01:58,985
+From each narration, it pulls out the
+UPI ID, the RRN or UTR reference,
+
+27
+00:01:59,005 --> 00:02:02,622
+the IFSC code, and even masked account numbers.
+
+28
+00:02:02,992 --> 00:02:07,997
+Then every statement is reconciled, row
+by row. Opening balance, plus credits,
+
+29
+00:02:08,017 --> 00:02:12,441
+minus debits, has to equal the printed
+balance. On every single line.
+
+30
+00:02:12,811 --> 00:02:17,858
+Finally, each file gets a SHA-256
+fingerprint, and those hashes go straight
+
+31
+00:02:17,878 --> 00:02:22,587
+into the Section 63 certificate under
+the Bharatiya Sakshya Adhiniyam.
+
+32
+00:02:23,573 --> 00:02:26,128
+Now for the clever bit: matching across banks.
+
+33
+00:02:26,148 --> 00:02:30,719
+The engine pairs every debit with its
+matching credit in another bank's statement.
+
+34
+00:02:31,089 --> 00:02:37,025
+A shared RRN or UTR? That's a certain match.
+No reference? It matches on amount and time,
+
+35
+00:02:37,045 --> 00:02:42,513
+with a window for each payment mode, and
+flags the link for an officer to confirm.
+
+36
+00:02:42,883 --> 00:02:48,535
+This strip at the top shows the situation at the
+golden hour: thirty minutes after the first complaint.
+
+37
+00:02:48,905 --> 00:02:53,397
+And here's a neat check. Every rupee
+that left the victims is either held,
+
+38
+00:02:53,417 --> 00:02:57,483
+cashed out, or moved beyond our data.
+The gap? Less than one rupee!
+
+39
+00:02:58,445 --> 00:03:02,834
+And here it is: the money trail! Only
+the victims' money, traced hop by hop.
+
+40
+00:03:03,204 --> 00:03:07,069
+But what happens when stolen money
+mixes with a mule's own balance?
+
+41
+00:03:07,089 --> 00:03:10,491
+The law allows several ways to
+decide whose money is whose.
+
+42
+00:03:10,861 --> 00:03:15,006
+So TraceHold computes all four:
+first in, first out; proportional;
+
+43
+00:03:15,026 --> 00:03:18,414
+the lowest intermediate balance rule; and taint first.
+
+44
+00:03:18,784 --> 00:03:22,269
+Blue nodes are victims.
+Red and orange are suspected mules.
+
+45
+00:03:22,289 --> 00:03:26,071
+And the hollow ones? Accounts we
+don't have statements for, yet.
+
+46
+00:03:27,051 --> 00:03:33,136
+Next up, mule risk. Every account gets a score from
+plain rules, with a reason for every single point.
+
+47
+00:03:33,506 --> 00:03:38,275
+It looks for brand-new accounts, money
+passed straight through, short dwell times,
+
+48
+00:03:38,295 --> 00:03:43,123
+fan-out to many accounts, payments just
+under fifty thousand rupees, and cash-outs.
+
+49
+00:03:43,493 --> 00:03:48,443
+Genuine businesses are protected, unless
+their large credits vanish within the hour.
+
+50
+00:03:48,463 --> 00:03:51,994
+That's exactly how bought,
+aged current accounts get caught!
+
+51
+00:03:52,364 --> 00:03:58,023
+And every threshold lives in one settings file,
+with a written reason. Nothing is buried in the code.
+
+52
+00:03:59,001 --> 00:04:02,666
+Now, the hold plan. Liens are
+ranked by expected recovery.
+
+53
+00:04:03,036 --> 00:04:07,182
+Each amount is only the traced
+disputed sum, never the whole balance.
+
+54
+00:04:07,202 --> 00:04:12,193
+And the range across the four rules shows
+exactly where a hold could be challenged.
+
+55
+00:04:12,563 --> 00:04:15,753
+How likely is the money to still
+be there when the bank acts?
+
+56
+00:04:15,773 --> 00:04:18,437
+That's modelled from each account's own dwell time.
+
+57
+00:04:18,807 --> 00:04:23,231
+And down here, a minimum cut, using
+the Edmonds-Karp max-flow algorithm,
+
+58
+00:04:23,251 --> 00:04:26,995
+finds the fewest accounts that
+block every route to cash-out!
+
+59
+00:04:27,967 --> 00:04:33,467
+This next tab answers the question every officer
+gets asked: what did waiting actually cost?
+
+60
+00:04:33,837 --> 00:04:39,467
+For each complaint, it replays the case every ten
+minutes, and shows how much could still be recovered.
+
+61
+00:04:39,837 --> 00:04:42,355
+The bold line is all forty victims together.
+
+62
+00:04:42,375 --> 00:04:47,718
+Look how steeply it falls in the first few hours!
+That's why the golden hour matters so much.
+
+63
+00:04:48,683 --> 00:04:52,603
+Where the trail runs out of data,
+TraceHold lists the exact accounts
+
+64
+00:04:52,623 --> 00:04:56,080
+to request next, and how much
+victim money went to each one.
+
+65
+00:04:56,450 --> 00:05:02,946
+It even drafts the Section 94 notices under the
+BNSS, ready for the officer to review and sign.
+
+66
+00:05:03,316 --> 00:05:07,560
+Now, the banks reply! Let's add the
+thirty-six statements from the second round.
+
+67
+00:05:10,898 --> 00:05:15,705
+And just like that, the trail extends
+automatically. Nothing is typed in by hand!
+
+68
+00:05:16,075 --> 00:05:21,657
+In the full scored run, all seventy-one fraud
+payments are found, and every statement reconciles.
+
+69
+00:05:22,027 --> 00:05:26,041
+Against the answer key, every account
+flagged high risk is a real mule.
+
+70
+00:05:26,061 --> 00:05:29,166
+And it catches eighty-seven and a half percent of them!
+
+71
+00:05:29,536 --> 00:05:33,843
+We also slipped in seventy-three
+legitimate decoy accounts as a test.
+
+72
+00:05:33,863 --> 00:05:36,288
+Not a single one was flagged high risk.
+
+73
+00:05:37,270 --> 00:05:42,336
+Every action goes into an audit log, and each
+entry carries the hash of the one before it.
+
+74
+00:05:42,706 --> 00:05:45,528
+So if anyone edits a past entry, the chain breaks.
+
+75
+00:05:45,548 --> 00:05:50,529
+And the head of the chain is signed with a
+server key, so the log can stand up in court.
+
+76
+00:05:51,502 --> 00:05:57,772
+Behind the screen, the very same engine is available
+as a REST API, fully documented right here.
+
+77
+00:05:58,142 --> 00:06:02,704
+It covers cases, uploads with size
+limits and zip-bomb checks, link review,
+
+78
+00:06:02,724 --> 00:06:08,629
+saved statement formats, reports with a reproducible
+manifest, and every setting with its reason.
+
+79
+00:06:08,999 --> 00:06:15,066
+Over sixty automated tests run on every push, plus a
+scan for known vulnerabilities in the dependencies.
+
+80
+00:06:16,030 --> 00:06:21,166
+So what's left before real-world use?
+Testing on real anonymised bank exports,
+
+81
+00:06:21,186 --> 00:06:25,397
+OCR for scanned statements, and
+a pilot with a cyber crime cell.
+
+82
+00:06:25,767 --> 00:06:29,585
+TraceHold: follow the money, hold
+it in time, and show the court how!
+

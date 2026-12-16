@@ -1,0 +1,53 @@
+Palar Bank - Statement of Account
+Account Number,630340413353
+Account Holder,SURESH NAIR
+Account Open Date,07/10/2026
+Statement Period,07/10/2026 to 30/10/2026
+Opening Balance,0.00
+
+Transaction Date,Particulars,Amount,Dr/Cr,Balance
+2026-10-09 02:34:38,TRF/UPI/144630/pooja.pandian24@okpay,"2,000.00",Cr,"2,000.00 Cr"
+2026-10-09 02:44:20,TRF/UPI/320386/nandhini.subra83@vaigai,"1,950.00",Dr,50.00 Cr
+2026-10-09 03:05:43,TRF/UPI/691661/anitha.thomas11@okpay,"1,500.00",Cr,"1,550.00 Cr"
+2026-10-09 03:22:11,TRF/UPI/502650/nandhini.subra83@vaigai,"1,450.00",Dr,100.00 Cr
+2026-10-09 21:37:25,TRF/UPI/284855/janani.krishna997@kaveri,"1,400.00",Cr,"1,500.00 Cr"
+2026-10-09 21:44:52,TRF/UPI/445011/meena.menon997@tamira,"1,350.00",Dr,150.00 Cr
+2026-10-10 01:31:59,TRF/UPI/504838/meena.khan18@okpay,"1,500.00",Cr,"1,650.00 Cr"
+2026-10-10 01:39:58,TRF/UPI/393141/priya.iyer606@kaveri,"1,450.00",Dr,200.00 Cr
+2026-10-10 16:11:56,TRF/UPI/501518/rohit.subraman9@kaveri,"2,000.00",Cr,"2,200.00 Cr"
+2026-10-10 16:21:59,TRF/UPI/453650/fathima.pillai144@vaigai,"1,943.99",Dr,256.01 Cr
+2026-10-11 05:16:45,TRF/UPI/616883/arun.kumar586@vaigai,700.00,Cr,956.01 Cr
+2026-10-11 05:28:05,TRF/UPI/009952/priya.iyer606@kaveri,650.00,Dr,306.01 Cr
+2026-10-11 18:58:24,TRF/UPI/965219/janani.krishna997@kaveri,"2,000.00",Cr,"2,306.01 Cr"
+2026-10-11 19:06:51,TRF/UPI/861703/nandhini.subra83@vaigai,"1,950.00",Dr,356.01 Cr
+2026-10-12 14:51:41,TRF/UPI/376193/fathima.nair186@tamira,500.00,Cr,856.01 Cr
+2026-10-14 22:15:13,TRF/UPI/850408/priya.kumar661@tamira,"2,000.00",Cr,"2,856.01 Cr"
+2026-10-14 22:27:45,TRF/UPI/224050/priya.iyer606@kaveri,"1,950.00",Dr,906.01 Cr
+2026-10-16 16:02:56,TRF/UPI/478286/priya.kumar661@tamira,"1,900.00",Cr,"2,806.01 Cr"
+2026-10-16 16:19:03,TRF/UPI/023217/nandhini.subra83@vaigai,"1,845.86",Dr,960.15 Cr
+2026-10-16 23:49:00,TRF/UPI/355831/dinesh.nair697@tamira,400.00,Cr,"1,360.15 Cr"
+2026-10-17 03:27:11,TRF/UPI/665208/murugan.raman957@tamira,"6,000.00",Cr,"7,360.15 Cr"
+2026-10-17 03:36:23,TRF/UPI/956072/fathima.pillai144@vaigai,"5,845.74",Dr,"1,514.41 Cr"
+2026-10-20 09:43:34,TRF/UPI/608678/rohit.shankar390@vaigai,"1,600.00",Cr,"3,114.41 Cr"
+2026-10-20 10:04:39,TRF/UPI/113150/fathima.pillai144@vaigai,"1,550.00",Dr,"1,564.41 Cr"
+2026-10-21 11:13:01,TRF/UPI/655951/priya.kumar661@tamira,"21,000.00",Cr,"22,564.41 Cr"
+2026-10-21 11:30:01,TRF/UPI/543639/meena.menon997@tamira,"20,656.84",Dr,"1,907.57 Cr"
+2026-10-22 08:30:58,TRF/UPI/609423/anitha.das786@palar,"59,000.00",Cr,"60,907.57 Cr"
+2026-10-22 08:42:38,TRF/UPI/925490/priya.iyer606@kaveri,"58,239.95",Dr,"2,667.62 Cr"
+2026-10-22 09:51:52,TRF/UPI/629541/dinesh.pandian429@vaigai,"16,500.00",Cr,"19,167.62 Cr"
+2026-10-22 09:53:07,TRF/UPI/858428/priya.kumar661@tamira,"17,600.00",Cr,"36,767.62 Cr"
+2026-10-22 09:58:56,TRF/UPI/990577/fathima.pillai144@vaigai,"33,327.30",Dr,"3,440.32 Cr"
+2026-10-23 18:23:54,TRF/UPI/190733/dinesh.nair697@tamira,"77,000.00",Cr,"80,440.32 Cr"
+2026-10-23 18:27:03,TRF/UPI/637231/fathima.nair186@tamira,"70,000.00",Cr,"1,50,440.32 Cr"
+2026-10-23 18:35:03,IMPS/520291769516/312784,"1,43,360.87",Dr,"7,079.45 Cr"
+2026-10-23 19:20:59,TRF/UPI/685304/ganesh.kumar414@vaigai,"1,00,000.00",Cr,"1,07,079.45 Cr"
+2026-10-23 19:27:13,TRF/UPI/613447/anitha.das786@palar,"54,000.00",Cr,"1,61,079.45 Cr"
+2026-10-23 19:36:57,IMPS/740453206976/006642,"1,51,757.42",Dr,"9,322.03 Cr"
+2026-10-25 16:10:30,TRF/UPI/160965/anitha.das786@palar,"1,400.00",Cr,"10,722.03 Cr"
+2026-10-25 16:20:20,TRF/UPI/572308/fathima.pillai144@vaigai,"1,350.00",Dr,"9,372.03 Cr"
+2026-10-26 02:11:55,TRF/UPI/866090/murugan.raman957@tamira,"2,400.00",Cr,"11,772.03 Cr"
+2026-10-26 02:22:06,TRF/UPI/544749/nandhini.subra83@vaigai,"2,335.62",Dr,"9,436.41 Cr"
+2026-10-26 12:02:18,TRF/UPI/507194/priya.kumar661@tamira,"14,000.00",Cr,"23,436.41 Cr"
+2026-10-26 12:11:46,TRF/UPI/755434/nandhini.subra83@vaigai,"13,641.18",Dr,"9,795.23 Cr"
+2026-10-27 12:12:11,TRF/UPI/184148/janani.krishna997@kaveri,"57,000.00",Cr,"66,795.23 Cr"
+2026-10-27 12:24:29,TRF/UPI/374853/meena.menon997@tamira,"56,408.13",Dr,"10,387.10 Cr"
