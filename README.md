@@ -21,6 +21,12 @@ hold. Every lien amount traces back to specific rows in specific statement files
 The demo runs on **synthetic data** from four fictional banks. Tests also cover hand-written statements in
 layouts modelled on SBI, HDFC and ICICI exports.
 
+## Demo video and project report
+
+- `docs/demo/TraceHold_demo.mp4`: narrated walkthrough (6.5 min, burned-in subtitles; `.srt` alongside).
+  Rebuild it with the scripts in `video/`.
+- `docs/TraceHold_report.pdf`: technical project report with the PS-06 compliance assessment.
+
 ## Run the app on your computer
 
 **Windows:** install Python 3.12 or 3.13 (tick "Add python.exe to PATH"), then double-click `run.bat`. The first run installs dependencies (a few minutes); after that it opens http://localhost:8501.
