@@ -201,8 +201,8 @@ for seg, t0 in zip(script, starts):
     en = f"between(t\\,{a:.2f}\\,{b:.2f})"
     draw.append(f"drawtext=fontfile={font}:text='{txt}':fontsize=34:fontcolor=white:x={slide}:y=60:"
                 f"box=1:boxcolor=0x0f1720@0.9:boxborderw=18|26:enable={en}")
-style = ("FontName=Segoe UI,FontSize=17,PrimaryColour=&H00FFFFFF,OutlineColour=&H70000000,"
-         "BorderStyle=3,Outline=6,Shadow=0,MarginV=22,Alignment=2")
+style = ("FontName=Segoe UI,FontSize=8.5,PrimaryColour=&H00FFFFFF,OutlineColour=&H70000000,"
+         "BorderStyle=3,Outline=3,Shadow=0,MarginV=22,Alignment=2")
 lines.append(f"{prev}{','.join(draw)},subtitles=subs.srt:force_style='{style}',format=yuv420p[v]")
 (V / "graph.txt").write_text(";\n".join(lines), encoding="utf-8")
 
